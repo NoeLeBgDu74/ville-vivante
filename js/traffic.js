@@ -72,7 +72,7 @@ export class Traffic {
   }
   // position latérale voulue sur la voie (contournements compris)
   latAt(c, l, s) {
-    let lat = LANE; for (const p of c.passes) if (p.l === l) { const w = Math.min(smooth((s - (p.s0 - IN)) / (IN - 1.6)), 1 - smooth((s - (p.s1 + c.wb + 1.6)) / OUT)); lat += (p.lat - LANE) * w; }
+    let lat = LANE, dn = 0, dp = 0; for (const p of c.passes) if (p.l === l) { const w = Math.min(smooth((s - (p.s0 - IN)) / (IN - 1.6)), 1 - smooth((s - (p.s1 + c.wb + 1.6)) / OUT)); const g = (p.lat - LANE) * w; dn = Math.min(dn, g); dp = Math.max(dp, g); } lat += dn + dp; // deux écarts qui se chevauchent ne s'additionnent pas
     if (c.slot && c.slot.l === l) { const q = c.slot; lat += (PL - LANE) * (q.out ? 1 - smooth((s - q.s0) / RAMP) : smooth((s - q.s0 + RAMP + 4) / RAMP)); }
     if (c.sb) lat -= LANE * c.sb * Math.min(1, Math.max(0, (l.len - 1 - s) / 9)) * Math.min(1, s / 8 + .001);
     return lat;
@@ -99,6 +99,7 @@ export class Traffic {
     const e = M.nearestEdge(x, z).e, l = e.ux * ux + e.uz * uz > 0 ? e.lf : e.lb, q = M.edgeLocal(e, x, z), s = M.edgeToLane(l, q.s);
     if (Math.abs(q.lat) > HALF + .5) return 'Vise la chaussée';
     if (s - hz - IN - 4 < 2 || s + hz + OUT + 7 > l.stop) return 'Trop près du carrefour';
+    if (e.zones.some(z => z.dyn && z.src.gone)) return 'Une voiture passe encore, réessaie';
     if (e.obstacles.length || this.props.some(o => o.e === e)) return 'Il y a déjà un obstacle dans cette rue';
     for (const c of this.cars) { if (c.slot && c.seg.kind === 'lane' && c.seg.e === e) return 'Une voiture manœuvre, réessaie'; const cs = c.seg === l ? c.s : c.seg.to === l && c.seg.kind === 'conn' ? c.s - c.seg.len : null; if (cs !== null && cs - c.wb - c.oh < s + hz + 3 && cs > s - hz - IN - 8 - c.v * c.v / 5) return 'Une voiture arrive, réessaie'; }
     for (const c of l.opp.cars) if (c.off < 0 || c.passes.length) return 'Une voiture arrive, réessaie';
