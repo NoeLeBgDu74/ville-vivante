@@ -171,7 +171,7 @@ export class Traffic {
   crossBusy(cr, c, exit) { if (!cr) return false; if (cr.users.size) return true; return false; }
   canReserve(c, conn, dist) {
     const n = conn.n; if (!n.ctl) { for (const o of n.reserved) if (o.res !== conn && o.res && conn.conflicts.has(o.res)) return 'croise'; }
-    if (n.starve && !n.light && !c.siren && c.yieldS !== 2 && n.starve !== c && n.starve.next && conn.conflicts.has(n.starve.next)) return 'cède';
+    if (n.starve && !n.light && !c.siren && c.yieldS !== 2 && n.starve !== c && n.starve.next && conn.conflicts.has(n.starve.next) && !n.starve.next.to.e.zones.some(z => z.users.has(c))) return 'cède'; // sauf si c'est moi qui occupe la rue qu'il attend
     if (n.sir && n.sir !== c && c.yieldS !== 2) return 'laisse l’ambulance';
     if (n.light && !c.siren && c.yieldS !== 2) { const L = M.lightState(n, c.seg.axis, this.t); const fin = conn.turn === -1 && c.waitT > 7 && dist < 1.5 && (L.c === 'a' || L.c === 'r' && L.left > M.REDT - 1.6); if (L.c === 'r' && !fin) return 'feu rouge'; if (L.c === 'a' && !fin && c.v * c.v / (2 * 3.2) < dist) return 'feu orange'; }
     for (const o of n.reserved) { const r = o.res || o.pastRes; if (o !== c && r && r !== conn && conn.conflicts.has(r)) return 'croise'; }
@@ -232,6 +232,7 @@ export class Traffic {
     // zones de contournement
     if (l) for (const z of l.e.zones) {
       const mine = z.l === l; if (z.src === c) continue;
+      if (mine && c.slot && !c.slot.out) { if (c.s < c.slot.s0 - RAMP - 4) c.slot = null; else continue; } // un obstacle surgit pendant que je me gare : je renonce, ou je finis mon créneau
       const q = M.edgeToLane(l, l.fwd ? z.e0 : z.e1), qe = M.edgeToLane(l, l.fwd ? z.e1 : z.e0); // entrée / sortie dans mon sens
       if (c.s - c.wb - c.oh > (mine ? z.s1 + c.wb + 3 : qe) || c.s > qe + 6) { if (z.users.delete(c)) { if (!z.users.size) z.dir = null; } continue; }
       const dist = q - c.s - c.oh; if (dist > 1 && z.users.has(c) && l.cars.some(o => o !== c && o.s > c.s && o.s < q + 3 && !z.users.has(o))) { z.users.delete(c); if (!z.users.size) z.dir = null; c.passes = c.passes.filter(p => p.z !== z); } if (dist > v * v / (2 * B_COMF) + 14 || z.users.has(c)) continue;
