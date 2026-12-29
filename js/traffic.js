@@ -65,7 +65,7 @@ export class Traffic {
     if (avoid && (avoid.x - tmp.x) ** 2 + (avoid.z - tmp.z) ** 2 < 110 * 110) return false;
     const c = this.cars[i] || { id: i }; this.cars[i] = c; this.leave(c);
     const hx = sp.width / 2, wb = sp.wb, oh = (sp.length - wb) / 2;
-    Object.assign(c, { k, sp, hx, hz: sp.length / 2, wb, oh, col: c.col ?? this.R(), seg: l, s, v: 0, a: 0, off: 0, next: null, next2: null, res: null, passes: [], zone: null, waitT: 0, stuckT: 0, stillT: 0, blinker: 0, hazard: false, steer: 0, roll: 0, horn: 0, mood: this.R(), calm: 1 + this.R() * .13, headway: .8 + this.R() * .4, ovW: 0, ovT: -9, ovV: 0, slot: null, hid: false, push: null, dazed: 0, det: null, back: 0, rv: 0, blk: 0, bkT: 0, chase: null, empty: false, wild: this.R() < Math.min(1, this.wildK * (sp.sport ? 3.06 : sp.moto ? 2.5 : 1)) && sp.length < 4.8, dr: 0, stopOk: null, lineZ: null, sb: 0, siren: false, svc: null, hold: false, vcap: undefined, wreck: null, skid: null, rage: 0, load: null, goal: null, sx: undefined, sz: undefined, settle: false, yieldS: 0, why: '', kind: 'npc', dx: l.ux, dz: l.uz, react: 0 });
+    Object.assign(c, { k, sp, hx, hz: sp.length / 2, wb, oh, col: c.col ?? this.R(), seg: l, s, v: 0, a: 0, off: 0, next: null, next2: null, res: null, passes: [], zone: null, um: null, waitT: 0, stuckT: 0, stillT: 0, blinker: 0, hazard: false, steer: 0, roll: 0, horn: 0, mood: this.R(), calm: 1 + this.R() * .13, headway: .8 + this.R() * .4, ovW: 0, ovT: -9, ovV: 0, slot: null, hid: false, push: null, dazed: 0, det: null, back: 0, rv: 0, blk: 0, bkT: 0, chase: null, empty: false, wild: this.R() < Math.min(1, this.wildK * (sp.sport ? 3.06 : sp.moto ? 2.5 : 1)) && sp.length < 4.8, dr: 0, stopOk: null, lineZ: null, sb: 0, siren: false, svc: null, hold: false, vcap: undefined, wreck: null, skid: null, rage: 0, load: null, goal: null, sx: undefined, sz: undefined, settle: false, yieldS: 0, why: '', kind: 'npc', dx: l.ux, dz: l.uz, react: 0 });
     c.r = Math.hypot(c.hx, c.hz); this.choose(c); this.place(c, true); return true;
   }
   leave(c) { const e = c.seg?.kind === 'lane' ? c.seg.e : null; if (e) for (const z of e.zones) if (z.users.delete(c) && !z.users.size) z.dir = null; if (c.res) { c.res.n.reserved.delete(c); c.res = null; } if (c.zone) { c.zone.users.delete(c); c.zone = null; } if (c.pastRes) { c.pastRes.n.reserved.delete(c); c.pastRes = null; } }
@@ -113,7 +113,7 @@ export class Traffic {
   step(dt) {
     this.t += dt; const cs = this.cars;
     for (const l of M.lanes) l.cars.length = 0;
-    for (const c of cs) { if (c.seg.kind === 'lane' && !c.hid && !c.skid && !c.wreck) c.seg.cars.push(c); }
+    for (const c of cs) { if (c.seg.kind === 'lane' && !c.hid && !c.skid && !c.wreck && !c.um) c.seg.cars.push(c); }
     for (const l of M.lanes) if (l.cars.length > 1) l.cars.sort((a, b) => a.s - b.s);
     this.dynZones();
     this.sirens(dt); this.parking(dt); this.chases(dt); for (const c of cs) this.think(c, dt);
@@ -216,11 +216,12 @@ export class Traffic {
     c.stillT = c.v < .15 ? c.stillT + dt : 0; if (c.horn > 0) c.horn -= dt; c.yield = null;
     if (c.push) { c.a = 0; c.back = 0; c.det = null; return; }
     if (c.skid) { c.a = 0; c.back = 0; c.det = null; c.why = 'perd le contrôle !'; return; }
+    if (c.um) { if (c.wreck || c.svc) c.um = null; else { c.a = 0; c.back = 0; c.det = null; c.why = 'fait demi-tour'; return; } }
     if (c.wreck) { c.a = -6; c.v = 0; c.back = 0; c.det = null; c.hazard = true; c.dazed = Math.max(c.dazed, .3); c.why = 'accidenté'; return; }
     if (c.hold) { c.a = -5; c.back = 0; c.det = null; c.hazard = true; c.dazed = Math.max(c.dazed, .3); c.why = 'en intervention'; return; }
     if (c.empty) { c.a = -6; c.back = 0; c.det = null; c.hazard = true; c.dazed = Math.max(c.dazed, .3); c.why = 'le conducteur est descendu'; return; }
     if (c.back > 0) { c.a = 0; c.v = 0; c.bkT += dt; const room = this.roomBehind(c); c.rv = room > .15 ? Math.min(1.5, c.rv + dt * 1.6, .35 + room) : 0; c.why = room > .15 ? 'recule' : 'attend pour reculer'; if (c.bkT > 9 || c.back < .05) { c.back = 0; c.rv = 0; } return; }
-    c.rv = 0; if (c.askB && this.t - c.askB.t < .3 && c.v < .3 && c.seg.kind === 'lane' && !c.res && !c.slot && !c.det && this.roomBehind(c) > .5) { c.back = c.askB.d; c.bkT = 0; return; }
+    c.rv = 0; if (c.askB && this.t - c.askB.t < .3 && c.v < .3 && (c.askB.nz || c.seg.kind === 'lane' && !c.res) && !c.slot && !c.det && this.roomBehind(c) > .5) { c.back = c.askB.d; c.bkT = 0; return; }
     if (c.dazed > 0) { c.dazed -= dt; c.hazard = true; c.a = -6; c.why = 'accroché !'; if (c.dazed <= 0) c.hazard = false; return; }
     const l = c.seg.kind === 'lane' ? c.seg : null; let v0 = (l || c.seg.to).limit * c.calm * (c.siren ? 1.25 : c.chase ? 1.45 : c.rage > 0 ? 1.8 : c.wild ? c.sp.sport || c.sp.moto ? 1.65 : 1.55 : 1), why = ''; if (c.rage > 0) c.rage -= dt; const AM = c.rage > 0 ? 4.6 : c.wild ? c.sp.sport || c.sp.moto ? 4.6 : 3.7 : A_MAX, BC = c.wild ? 3.8 : B_COMF; if (this.t - c.ovT < .4) v0 = Math.min(v0, c.ovV);
     let acc = 99; const v = c.v, wet = this.grip || 1;
@@ -283,13 +284,17 @@ export class Traffic {
     else if (hit) { const vl = Math.max(0, hit.vx !== undefined ? hit.vx * tmp2.ux + hit.vz * tmp2.uz : hit.v * (hit.ux * tmp2.ux + hit.uz * tmp2.uz)); idm(gap, hit.kind === 'ped' ? 0 : vl, hit.kind === 'ped' ? 'piéton devant' : hit === this.player ? 'te voit' : 'suit'); }
     // quelqu'un déborde sur ma voie pour contourner un obstacle : je l'attends
     if (l && !c.det) for (const o of l.opp.cars) if (o.det && o.det.o < -.8) { const e = l.len - (o.s + o.det.A + o.det.H + o.det.B - o.det.s), g = e - c.s - c.oh; if (g > -1.5 && g < 40 && l.len - o.s > c.s) { stopAt(Math.max(.3, g - 2), 'laisse passer'); } }
+    if (l) for (const o of this.cars) if (o.um && o.seg === l && o.s > c.s) { const g = o.s - 6 - c.s - c.oh; if (g < 40) stopAt(Math.max(.1, g), 'laisse manœuvrer'); if (g < 0 && v < .1 && !c.back && !c.res && this.roomBehind(c) > .5) { c.back = Math.min(8, -g + .5); c.bkT = 0; } }
+    if (l?.cede && !c.siren && this.t - l.cede.t < 2 && !l.cede.by.det) { const g = l.cede.s - c.s - c.oh; if (g > -.5 && g < 45 && g > v * v / 7 - 1) stopAt(Math.max(.2, g), 'laisse passer'); }
     // obstacle immobile juste devant (toi, une voiture en panne ou abandonnée) : je le contourne, en reculant d'abord s'il est trop près
     const st = hit && (hit === this.player ? hit.speed < .4 && hit.still > .8 && !c.chase && !this.playerWaits(l) : hit.kind === 'npc' && hit.dazed > 0 && hit.v < .1); c.blk = st && gap < 13 && v < .5 && !c.slot ? c.blk + dt : st ? c.blk : 0;
     if (c.wild && l && hit?.kind === 'npc' && !c.det && gap < 32 && v > 3 && this.t > c.ovW && !(c.rage > 0)) { c.ovW = this.t + .12; this.overtake(c, hit, l, gap, v0, BC); }
     if (c.det?.pass) { const o = c.det.ob; o.ovT = this.t; acc = Math.min(acc === 99 ? free : acc, (Math.min(v0, c.det.v) - v) * 1.8); why = 'double'; }
     else if (c.det) { acc = Math.min(acc, (4.2 - v) * 1.5); if (!why || why === 'suit') why = 'te contourne'; if (hit !== this.player && hit?.kind !== 'npc') why = 'contourne'; }
     else if (st && c.blk > 1.4 + c.mood * 1.6) { acc = Math.min(acc, -1.5); why = 'cherche à te contourner'; } // reste à distance le temps de trouver
-    if (!c.det && st && c.blk > 1.4 + c.mood * 1.6 && this.t > (c.detT || 0)) { c.detT = this.t + .6 + c.mood * .3; this.tryDetour(c, hit, l); }
+    if (!c.det && st && c.blk > 1.4 + c.mood * 1.6 && this.t > (c.detT || 0)) { c.detT = this.t + .6 + c.mood * .3; if (!this.tryDetour(c, hit, l) && c.stillT > 20 + c.mood * 8 && l && !c.back) this.uTurn(c, l); }
+    // nez à nez pendant un contournement : celui d'en face recule un peu ; s'il ne peut pas, c'est moi
+    if (c.det && !c.det.pass && v < .1 && c.stillT > 4) { const o = this.cars.find(o => o !== c && o.v < .3 && !o.wreck && !o.empty && !o.hold && !(o.dazed > 0) && o.ux * c.ux + o.uz * c.uz < -.3 && Math.abs(o.x - c.x) < 9 && Math.abs(o.z - c.z) < 9 && (o.x - c.x) * c.ux + (o.z - c.z) * c.uz > 0); if (o && this.t > (c.nzT || 0) && !o.back) { c.nzT = this.t + 6; if (!o.det && this.roomBehind(o) > 1) o.askB = { t: this.t, d: o.seg.kind === 'conn' ? Math.min(9, o.s + 2) : 6, nz: true }; else if (this.roomBehind(c) > .5) { c.back = Math.min(c.det.s, 7); c.bkT = 0; } } }
     // une sirène : je serre à droite et je ralentis jusqu'à l'arrêt
     let side = 0; if (c.yieldS && !c.slot && !c.yieldBy?.rel && !c.svc && l && !c.passes.length && !c.res && c.s > 17 && l.stop - c.s > 13 && !l.e.zones.some(z => z.l === l && c.s > z.s0 - 24 && c.s < z.s1 + 12)) { side = .78; const vt = c.yieldS === 1 ? 4.5 : c.off > .7 ? 0 : 3.2, a2 = v > vt ? Math.max(-2.6, (vt - v) * 1.3) : .3; if (a2 < acc) { acc = a2; why = 'se range pour l’ambulance'; } }
     // écart d'urgence : si tu fonces sur lui, il serre à droite
@@ -347,21 +352,21 @@ export class Traffic {
     return false;
   }
   detour1(c, ob, l) {
-    const co = Math.abs(ob.ux * c.ux + ob.uz * c.uz), si = Math.sqrt(Math.max(0, 1 - co * co)), ext = ob.hz * co + ob.hx * si, f = (ob.x - c.fx) * c.ux + (ob.z - c.fz) * c.uz, near0 = f - ext - c.oh, far0 = f + ext; let best = null;
+    const co = Math.abs(ob.ux * c.ux + ob.uz * c.uz), si = Math.sqrt(Math.max(0, 1 - co * co)), ext = ob.hz * co + ob.hx * si, f = (ob.x - c.fx) * c.ux + (ob.z - c.fz) * c.uz, near0 = f - ext - c.oh, far0 = f + ext, ps0 = c.passes, of0 = c.off; let best = null; c.passes = []; c.off = 0; // vérifié exactement comme il sera suivi
     const zones = l && l.e.zones.some(z => z.src !== ob && z.users.size && z.dir !== l && Math.max(M.edgeToLane(l, z.e0), M.edgeToLane(l, z.e1)) > c.s && Math.min(M.edgeToLane(l, z.e0), M.edgeToLane(l, z.e1)) < c.s + far0 + 14);
     if (!zones) for (const o of [-1.1, 1, -1.7, 1.6, -2.3, 2.2, -2.9, -3.4]) {
-      if (near0 < 3) break; const A = Math.min(9, Math.max(3.4, near0 - .1)), H = Math.max(1.5, far0 + c.wb + c.oh + .8 - A), B = 8, D = { o, A, H, B, s: 0, ob, ox: ob.x, oz: ob.z }, tot = A + H + B; if (best && Math.abs(o) >= Math.abs(best.o)) continue;
+      if (near0 < (c.stillT > 7 ? 1.2 : 3)) break; const A = Math.min(9, Math.max(3.4, near0 - .1)), H = Math.max(1.5, far0 + c.wb + c.oh + .8 - A), B = 8, D = { o, A, H, B, s: 0, ob, ox: ob.x, oz: ob.z }, tot = A + H + B; if (best && Math.abs(o) >= Math.abs(best.o)) continue;
       if (l && !c.res && c.s + c.oh + tot > l.stop - .5) { if (c.next.n.ctl) c.stopOk = c.seg; if (this.canReserve(c, c.next, 0)) continue; }
-      if (o < -.8 && l) { let no = false; for (const q of l.opp.cars) { const ps = l.len - q.s, d = ps - c.s; if (d < -2 || q === ob) continue; if (d < tot + 6 + (q.v > .1 ? q.v * tot / 3.2 : 0)) { no = true; break; } } if (!no) for (const q of l.to.reserved) if (q.res?.to === l.opp && l.len - c.s < tot + 30) no = true; if (no) continue; }
+      if (o < -.8 && l) { let no = false; for (const q of l.opp.cars) { const ps = l.len - q.s, d = ps - c.s; if (d < -2 || q === ob || (q.v < .1 && (q.why === 'laisse passer' || q.why === 'cherche à te contourner') && d > A + H)) continue; if (d < tot + 6 + (q.v > .1 ? q.v * tot / 3.2 : 0)) { no = true; break; } } if (!no) for (const q of l.to.reserved) if (q.res?.to === l.opp && l.len - c.s < tot + 30 && !(l.opp.cede?.by === c)) no = true; if (no) continue; }
       if (this.freePath(c, D)) best = D;
     }
     if (best) { if (l && !c.res && c.s + c.oh + best.A + best.H + best.B > l.stop - .5) { c.res = c.next; c.res.n.reserved.add(c); if (c.res.n.starve === c) c.res.n.starve = null; c.waitT = 0; } c.passes = []; c.off = 0; c.det = best; c.blk = 0; c.tries = 0; this.detours = (this.detours || 0) + 1; return true; }
-    c.near0 = near0;
+    c.passes = ps0; c.off = of0; c.near0 = near0; if (l && near0 > 1 && c.stillT > 12 && !(l.cede && this.t - l.cede.t < 2) && !(l.opp.cede && l.opp.cede.by !== c && this.t - l.opp.cede.t < 2)) l.opp.cede = { t: this.t, by: c, s: l.len - (c.s + Math.max(3.4, near0) + far0 - near0 + c.wb + 11) }; // assez attendu : il demande le passage à ceux d'en face
     return false;
   }
   freePath(c, D) {
     let rx = c.rx, rz = c.rz; const b = { ux: 0, uz: 0, hx: c.hx + .16, hz: c.hz + .1 }, tot = D.A + D.H + D.B, old = c.det; c.det = D; let ok = true;
-    for (let d = 0; d <= tot && ok; d += .7) {
+    for (let d = 0; d <= tot && ok; d += .3) {
       this.ahead(c, d, tmp); const dx = tmp.x - rx, dz = tmp.z - rz, q = Math.hypot(dx, dz) || 1; b.ux = dx / q; b.uz = dz / q; rx = tmp.x - b.ux * c.wb; rz = tmp.z - b.uz * c.wb; b.x = (tmp.x + rx) / 2; b.z = (tmp.z + rz) / 2; if (d < .5) continue;
       for (const [f, s] of [[c.hz, c.hx], [c.hz, -c.hx]]) if (!M.onRoad(b.x + b.ux * f - b.uz * s, b.z + b.uz * f + b.ux * s)) ok = false;
       for (const o of M.near(b.x, b.z, 4, this._fp ||= [])) if (!o.gone && (o.round ? M.inBox(o.x, o.z, b, o.round) : M.boxHit(b, o))) { ok = false; break; }
@@ -372,6 +377,35 @@ export class Traffic {
     c.det = old; return ok;
   }
   // poursuite : il vise ta position et la remet à jour
+  // rue barrée, aucun passage : demi-tour en plusieurs manœuvres (essayé à blanc d'abord)
+  uTurn(c, l) {
+    if (c.sp.moto || c.goal || c.res || c.siren || c.amb || c.svc || c.self || c.chase || this.t < (c.umT || 0)) return false; c.umT = this.t + 3;
+    for (const o of l.opp.cars) { const d = l.len - o.s - c.s; if (d > -4 && d < 12 + o.v * 5) return false; } if (this.cars.some(o => o !== c && o.um && Math.abs(o.x - c.x) < 30 && Math.abs(o.z - c.z) < 30)) return false;
+    M.lanePt(l.opp, Math.max(0, l.len - c.s), LANE, tmp); const q = { side: Math.sign((tmp.x - c.x) * -c.uz + (tmp.z - c.z) * c.ux) || 1, g: 1, n: 0, st: 0, v: 0, t: 0, w: 0, ux: l.opp.ux, uz: l.opp.uz }, b = { x: c.x, z: c.z, ux: c.ux, uz: c.uz, sp: c.sp, me: c, hx: c.hx, hz: c.hz };
+    const k = { ...q }; let r = 0; for (let i = 0; i < 900 && !r; i++) r = this.uStep(c, b, k, 1 / 20, false); if (r !== 1) { let o = null; for (const p of l.cars) if (p !== c && p.s < c.s && (!o || p.s > o.s)) o = p; if (o && c.s - o.s < 16) o.askB = { t: this.t, d: 8, nz: true }; return false; } // pas la place : le suivant recule un peu
+    c.um = q; c.blinker = -1; c.hazard = false; this.uturns = (this.uturns || 0) + 1; return true;
+  }
+  uFree(c, b, live) {
+    const B = this._ub ||= {}; Object.assign(B, { x: b.x, z: b.z, ux: b.ux, uz: b.uz, hx: b.hx + .12, hz: b.hz + .18 });
+    for (const f of [c.hz, -c.hz]) for (const s of [c.hx, -c.hx]) if (!M.onRoad(b.x + b.ux * f - b.uz * s, b.z + b.uz * f + b.ux * s)) return 1;
+    for (const o of M.near(b.x, b.z, 5, this._fp ||= [])) if (!o.gone && (o.round ? M.inBox(o.x, o.z, B, o.round) : M.boxHit(B, o))) return 1;
+    for (const o of this.cars) if (o !== c && Math.abs(o.x - b.x) < 8 && Math.abs(o.z - b.z) < 8 && M.boxHit(B, o)) return o.v < .3 ? 1 : 2; if (this.player && M.boxHit(B, this.player)) return 1;
+    if (live && this.peds) { B.hx += .5; B.hz += .7; for (const p of this.peds) if (Math.abs(p.x - b.x) < 5 && Math.abs(p.z - b.z) < 5 && M.inBox(p.x, p.z, B, .2)) return 2; } return 0;
+  }
+  uStep(c, b, q, h, live) { // 1 = terminé, -1 = impossible
+    q.t += h; const al = b.ux * q.ux + b.uz * q.uz; if (al > .9 && q.g > 0) { const f = this.fitLane(b, .9, 1.9); if (f && f.l === c.seg.opp) return 1; } if (q.n > 8 || q.t > 44) return -1;
+    if (q.w > 0) { q.w -= h; q.v = 0; q.st += Math.max(-h * 2.2, Math.min(h * 2.2, q.g * q.side * .62 - q.st)); return 0; }
+    let ws = q.g * q.side * .62; if (al > .5 && q.g > 0) { const l = c.seg.opp, e = M.edgeLocal(l.e, b.x, b.z); M.lanePt(l, Math.max(0, Math.min(l.len, M.edgeToLane(l, e.s) + 5)), LANE, tmp2); const x = tmp2.x - b.x + b.ux * c.wb / 2, z = tmp2.z - b.z + b.uz * c.wb / 2; ws = Math.max(-.62, Math.min(.62, Math.atan(2 * c.wb * (b.ux * z - b.uz * x) / (x * x + z * z)))); } // en sortie : il vise sa nouvelle voie
+    q.v += Math.max(-h * 3, Math.min(h * 1.6, 1.9 - q.v)); q.st += Math.max(-h * 2.2, Math.min(h * 2.2, ws - q.st));
+    const go = d => { const a = Math.atan2(b.uz, b.ux), w = d * Math.tan(q.st) / c.wb, rx = b.x - b.ux * c.wb / 2 + b.ux * d, rz = b.z - b.uz * c.wb / 2 + b.uz * d; const ux = Math.cos(a + w), uz = Math.sin(a + w); return { x: rx + ux * c.wb / 2, z: rz + uz * c.wb / 2, ux, uz, hx: c.hx, hz: c.hz }; };
+    const look = go(q.g * (q.v * h + q.v * q.v / 6)), bad = this.uFree(c, look, live); if (bad === 2) { q.v = 0; return 0; } if (bad) { q.v = 0; q.g = -q.g; q.n++; q.w = .7; return 0; }
+    const m = go(q.g * q.v * h); b.x = m.x; b.z = m.z; b.ux = m.ux; b.uz = m.uz; return 0;
+  }
+  uMove(c, dt) {
+    const q = c.um, l = c.seg; if (l.kind !== 'lane') { c.um = null; return; } if (!c.empty) l.opp.cede = { t: this.t, by: c, s: l.len - c.s - 11 }; const r = c.empty ? 0 : this.uStep(c, c, q, dt, true);
+    c.dx = c.ux; c.dz = c.uz; const g = q.g * (c.empty ? 0 : q.w > 0 ? 0 : q.v), k = c.wb / 2; c.v = Math.max(0, g); c.vx = c.ux * g; c.vz = c.uz * g; c.speed = Math.abs(g); c.rv = g < 0 ? -g : 0; c.steer = q.st; c.fx = c.x + c.ux * k; c.fz = c.z + c.uz * k; c.rx = c.x - c.ux * k; c.rz = c.z - c.uz * k; if (q.t > 2) c.stillT = 0;
+    if (r === 1) { c.um = null; c.blinker = 0; c.umT = this.t + 40; if (!this.relane(c, c.v)) c.um = q; } else if (r === -1) { q.n = 0; q.t = 3; q.g = -q.g; for (const o of this.cars) if (o !== c && Math.abs(o.x - c.x) < 10 && Math.abs(o.z - c.z) < 10 && o.v < .2 && o.seg.kind === 'lane') o.askB = { t: this.t, d: 4, nz: true }; }
+  }
   startChase(c) { if (c.wreck || c.svc) return; c.chase = { t: 0, g: 0 }; c.dazed = 0; c.hazard = false; }
   endChase(c) { c.chase = null; if (!c.self) c.goal = null; }
   chases(dt) { const p = this.player; if (p) for (const c of this.cars) if (c.chase) { c.chase.t += dt; if ((c.chase.g -= dt) < 0) { c.chase.g = 1.1; this.setGoal(c, { x: p.x + p.vx * 1.5, z: p.z + p.vz * 1.5 }); } } }
@@ -380,7 +414,7 @@ export class Traffic {
     for (const o of this.cars) f(o); if (this.player) f(this.player); if (this.peds) for (const p of this.peds) f(p); return list;
   }
   move(c, dt) {
-    if (c.skid) return this.slide(c, dt);
+    if (c.skid) return this.slide(c, dt); if (c.um && !c.push) return this.uMove(c, dt);
     if (c.push) { // projeté par un choc avec toi
       const q = c.push; c.x += q.vx * dt; c.z += q.vz * dt; const a = Math.atan2(c.uz, c.ux) + q.w * dt; c.ux = Math.cos(a); c.uz = Math.sin(a); const k = Math.exp(-2.6 * dt); q.vx *= k; q.vz *= k; q.w *= Math.exp(-3.2 * dt);
       for (const o of [...this.cars, ...M.near(c.x, c.z, 4)]) { if (o === c || o.kind === 'garée' && o.gone) continue; const h = M.boxHit(c, o); if (h) { c.x += h.nx * h.d; c.z += h.nz * h.d; const vn = q.vx * h.nx + q.vz * h.nz; if (vn < 0) { q.vx -= 1.3 * vn * h.nx; q.vz -= 1.3 * vn * h.nz; } } }
@@ -388,7 +422,9 @@ export class Traffic {
       if (Math.hypot(q.vx, q.vz) < .25) { c.push = null; c.v = 0; c.vx = c.vz = c.speed = 0; if (!c.wreck) this.rejoin(c); } return;
     }
     if (c.back > 0) { // marche arrière le long de sa voie
-      const d = Math.min(c.back, c.rv * dt, Math.max(0, c.s - .05)); c.back -= d; c.s -= d; if (c.s <= .06) { if (c.seg.kind === 'conn' && c.back > .1) { const k = c.seg; k.n.reserved.delete(c); c.res = null; c.seg = k.from; c.s = k.from.len - .02; c.next = k; c.next2 = null; this.choose(c); } else c.back = 0; } c.v = 0; if (d > 0) { this.place(c); const h = c.seg.kind === 'lane' && c.s > c.wb ? this.ahead(c, -c.wb, tmp) : null; if (h) { const k = Math.min(1, d * 1.2); c.rx += (h.x - c.rx) * k; c.rz += (h.z - c.rz) * k; const dx = c.fx - c.rx, dz = c.fz - c.rz, q = Math.hypot(dx, dz) || 1; c.dx = c.ux = dx / q; c.dz = c.uz = dz / q; c.rx = c.fx - c.dx * c.wb; c.rz = c.fz - c.dz * c.wb; c.x = (c.fx + c.rx) / 2; c.z = (c.fz + c.rz) / 2; } }
+      const B0 = [this.player && !c.self && (M.boxHit(c, this.player) || {}), c.x, c.z, c.ux, c.uz, c.fx, c.fz, c.rx, c.rz, c.s];
+      const d = Math.min(c.back, c.rv * dt, Math.max(0, c.s - .05)); c.back -= d; c.s -= d; if (c.det && (c.det.s -= d) <= .02) c.det = null; if (c.s <= .06) { if (c.seg.kind === 'conn' && c.back > .1) { const k = c.seg; k.n.reserved.delete(c); c.res = null; c.seg = k.from; c.s = k.from.len - .02; c.next = k; c.next2 = null; this.choose(c); } else c.back = 0; } c.v = 0; if (d > 0) { this.place(c); const h = c.seg.kind === 'lane' && c.s > c.wb ? this.ahead(c, -c.wb, tmp) : null; if (h) { const k = Math.min(1, d * 1.2); c.rx += (h.x - c.rx) * k; c.rz += (h.z - c.rz) * k; const dx = c.fx - c.rx, dz = c.fz - c.rz, q = Math.hypot(dx, dz) || 1; c.dx = c.ux = dx / q; c.dz = c.uz = dz / q; c.rx = c.fx - c.dx * c.wb; c.rz = c.fz - c.dz * c.wb; c.x = (c.fx + c.rx) / 2; c.z = (c.fz + c.rz) / 2; }
+        const h2 = B0[0] && M.boxHit(c, this.player); if (h2 && h2.d > .02 && h2.d > (B0[0].d || 0)) { [, c.x, c.z, c.ux, c.uz, c.fx, c.fz, c.rx, c.rz, c.s] = B0; c.dx = c.ux; c.dz = c.uz; if (c.det) c.det.s += d; c.back = 0; } }
       c.vx = -c.ux * c.rv; c.vz = -c.uz * c.rv; c.speed = c.rv; return;
     }
     if (c.wreck) { c.v = c.vx = c.vz = c.speed = 0; return; }
@@ -402,6 +438,7 @@ export class Traffic {
       else { c.pastRes = c.res; c.res = null; c.seg = c.seg.to; }
     }
     if (c.pastRes && c.s > c.wb + c.oh + .8) { c.pastRes.n.reserved.delete(c); if (c.res && c.res.n === c.pastRes.n) c.res.n.reserved.add(c); c.pastRes = null; }
+    if (c.det && ds > 0 && !c.det.pass && this.player && !c.self && (c.det.ex || 0) < .4 && Math.abs(this.player.x - c.x) < 7 && Math.abs(this.player.z - c.z) < 7 && M.boxHit({ x: c.x, z: c.z, ux: c.ux, uz: c.uz, hx: c.hx + .13, hz: c.hz, r: c.r + .13 }, this.player)) { const k = Math.min(.03, ds * .25); c.det.ex = (c.det.ex || 0) + k; c.det.o += Math.sign(c.det.o) * k; } // trop près de toi : il s'écarte encore un peu
     const K = c.det && [c.s, c.fx, c.fz, c.rx, c.rz, c.x, c.z, c.dx, c.dz, c.ux, c.uz, c.det.s - ds];
     this.place(c); if (K && ds > 0) for (const o of this.cars) if (o !== c && o.v < 1 && Math.abs(o.x - c.x) < 7 && Math.abs(o.z - c.z) < 7) { const h = M.boxHit(c, o); if (!h) continue; const w = M.boxHit({ x: K[5], z: K[6], ux: K[9], uz: K[10], hx: c.hx, hz: c.hz, r: c.r }, o); if (w && w.d >= h.d) continue; if (c.seg.kind === 'lane' && c.s >= ds) { [c.s, c.fx, c.fz, c.rx, c.rz, c.x, c.z, c.dx, c.dz, c.ux, c.uz, c.det.s] = K; c.v = 0; } break; } // quelqu'un s'est arrêté dans mon détour : je n'insiste pas
     if (c.sx !== undefined) { c.fx += c.sx; c.fz += c.sz; const dx = c.fx - c.rx, dz = c.fz - c.rz, d = Math.hypot(dx, dz) || 1; c.ux = c.dx = dx / d; c.uz = c.dz = dz / d; c.rx = c.fx - c.dx * c.wb; c.rz = c.fz - c.dz * c.wb; c.x = (c.fx + c.rx) / 2; c.z = (c.fz + c.rz) / 2; if (Math.hypot(c.sx, c.sz) < .02) { c.sx = c.sz = undefined; c.settle = false; } }
@@ -420,7 +457,7 @@ export class Traffic {
   adopt(p, k, l, s) { let c; for (let g = 0; g < 200 && !c; g++) if (this.spawn(this.cars.length, k)) c = this.cars[this.cars.length - 1]; if (!c) return null; c.self = true; c.calm = 1; c.mood = .4; c.seg = l; c.s = s; c.v = Math.max(0, p.vf); c.next = null; this.choose(c); c.dx = c.ux = p.ux; c.dz = c.uz = p.uz; c.x = p.x; c.z = p.z; const h = c.wb / 2; c.fx = p.x + p.ux * h; c.fz = p.z + p.uz * h; c.rx = p.x - p.ux * h; c.rz = p.z - p.uz * h; this.rejoin(c); if (Math.hypot(c.sx, c.sz) > 3.2) { c.sx = c.sz = undefined; c.settle = false; this.place(c, true); } return c; }
   setGoal(c, p) { if (!p) { c.goal = null; return; } const n = M.nearestEdge(p.x, p.z); c.goal = { e: n.e, s: n.s, D: M.distTo(n.e) }; if (!c.res && c.seg.kind === 'lane') c.next = null; this.choose(c); }
   // choc reçu (vitesse en m/s, rotation)
-  hit(c, vx, vz, w) { if (c.skid) { c.skid.vx += vx; c.skid.vz += vz; c.skid.w += w; this.contacts++; return; } c.hitV = c.v; c.det = null; c.back = 0; c.push = { vx, vz, w }; c.dazed = 4 + c.mood * 4; c.v = 0; c.horn = .5; this.contacts++; }
+  hit(c, vx, vz, w) { if (c.skid) { c.skid.vx += vx; c.skid.vz += vz; c.skid.w += w; this.contacts++; return; } c.hitV = c.v; c.um = c.det = null; c.back = 0; c.push = { vx, vz, w }; c.dazed = 4 + c.mood * 4; c.v = 0; c.horn = .5; this.contacts++; }
   // ---------- perte de contrôle : modèle « bicyclette » avec pneus qui saturent ----------
   // b : {x,z,ux,uz,vx,vz,w} ; q : réglages du dérapage ; obs : obstacles touchables ; live : pour de vrai (sinon simulation)
   slideStep(b, q, h, obs, live) {

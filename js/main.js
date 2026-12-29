@@ -80,7 +80,7 @@ function tryDrop(dt) { want = Math.max(0, want - dt); if ((wantT -= dt) > 0) ret
   for (const d of [d0, d0 + 5, d0 + 10, d0 + 16, d0 + 23]) { const x = pl.x + pl.ux * d, z = pl.z + pl.uz * d, e = M.nearestEdge(x, z); if (Math.abs(e.e.ux * pl.ux + e.e.uz * pl.uz) < .8) continue; o = traffic.drop(x, z, pl.ux, pl.uz, k.hx, k.hz, 'objet'); if (typeof o === 'object') break; wantWhy = o; } if (typeof o !== 'object') { if (!want) say(wantWhy || 'Vise une rue droite', 1.8); return; } want = 0;
   props.add(o, kindI); kindI = (kindI + 1) % KINDS.length; if (traffic.props.length > 8) undrop(traffic.props[0]); say('Tu poses ' + k.n + ' : regarde-les s’adapter', 2.6); }
 const doorKey = () => { if (auto) autoOff(); if (foc) setFoc(null); const r = walk.on() ? walk.enter(pl) : walk.exit(pl, traffic, peds); if (r !== true) return say(r, 1.8); veh.doorP = 1.2; camP = null; ind = 0; pl.thr = pl.brk = 0; pl.rpm = 850; say(walk.on() ? 'À pied ! J pour remonter, L pour parler, Espace pour courir' : 'En voiture', 2.4); };
-const onFootNo = 'KeyO KeyG KeyR KeyT KeyX KeyE KeyQ KeyH KeyC'.split(' ');
+const onFootNo = 'KeyO KeyG KeyR KeyT KeyX KeyI KeyE KeyQ KeyH KeyC'.split(' ');
 // ta portière et ta vitre : le véhicule passe à son modèle articulé tant qu'elles bougent
 function myDoors(dt) {
   const id = veh.f ? veh.f.s.id : 'm4'; if (veh.moto || !DOORS[id]) return; const on = moveDoors(veh, dt); if (!on && !veh.rig?.root.visible) return;
