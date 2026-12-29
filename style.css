@@ -16,3 +16,5 @@
 #touch nav{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:min(300px,38vw)}#touch nav button{padding:8px 9px;font-size:12px;background:#12181aa8;color:#fff}#menu:not([hidden])~#touch,body:has(#menu:not([hidden])) #touch{display:none}
 @media(max-height:500px){h1{font-size:34px;margin:0 0 6px}#sub{font-size:14px;margin:0 0 8px}#load{margin:4px 0 8px}#card{padding:0 0 3vh 5vw}#opts{margin-top:10px;gap:8px 14px;font-size:13px}button{padding:9px 20px}#street b{font-size:17px}#stats{font-size:11px}#plan>div{padding:8px 12px}#big{max-height:58vh}#plan h2{font-size:17px}#closeplan{margin-top:5px}}
 @media(max-aspect-ratio:3/4){#touch nav{top:206px;bottom:auto;width:94vw;justify-content:flex-start}body:has(#touch:not([hidden])) #dash{bottom:128px}}
+
+#hint{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);padding:7px 16px;background:#12181acc;font-size:16px;font-weight:600}#hint[hidden]{display:none}
