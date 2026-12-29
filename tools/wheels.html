@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset=utf8><base href="/"><style>body{margin:0;background:#999}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// Roues de 6 modèles : à gauche normales braquées, à droite caisse seule (aucun morceau de roue ne doit y rester). ?i=premier modèle
+import * as THREE from 'three'; import { MODELS, loadModel, buildCar } from '/js/cars.js';
+const q = new URLSearchParams(location.search), from = +q.get('i') || 0, cw = 318, ch = 236, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(cw * 4, ch * 3); document.body.append(r.domElement); r.setScissorTest(true); r.setClearColor(0xb8c0c8);
+let n = 0; for (const s of MODELS.slice(from, from + 6)) { const h = await loadModel(s), g = buildCar(h, 0x88aacc), sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0xaaaaaa, 3.4)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(6, 4, 5); sc.add(d, g);
+  const cam = new THREE.PerspectiveCamera(30, cw / ch, .1, 40); cam.position.set(6.2, 1.1, 4.6); cam.lookAt(0, .55, .1);
+  for (const k of [0, 1]) { g.userData.wheels.forEach((w, i) => { w.visible = !k; w.rotation.set(0, i < 2 ? .35 : 0, 0); }); const N = n * 2 + k, X = N % 4 * cw, Y = (2 - (N >> 2)) * ch; r.setViewport(X, Y, cw, ch); r.setScissor(X, Y, cw, ch); r.render(sc, cam); } n++; }
+document.title = 'ok';
+</script>
