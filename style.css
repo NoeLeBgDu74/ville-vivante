@@ -31,3 +31,8 @@ body:not(.ready) #road{display:block;position:absolute;left:0;right:0;bottom:17v
 body:not(.ready) #tip{display:block;position:absolute;left:6vw;bottom:5.5vh;margin:0;font-size:17px;max-width:44em}body:not(.ready) #load{position:absolute;left:6vw;bottom:calc(17vh + clamp(120px,24vh,210px) + 14px);margin:0;font-size:15px;opacity:1}body:not(.ready) #card{position:static}
 @media(max-height:500px){body:not(.ready) #card{padding-top:4vh}body:not(.ready) #sub{display:none}h1{font-size:46px}#road{bottom:16vh}}
 @media(prefers-reduced-motion:reduce){.lane{animation:none}}
+@media(max-width:900px){#help{left:auto;right:12px;bottom:190px;transform:none;max-width:min(430px,calc(100vw - 24px));font-size:12px}}
+#touch nav [data-k]{position:static;width:auto;height:auto;border-radius:0;display:none}body.foot #touch [data-k=run],body.moto #touch [data-k=pull]{display:block}body.foot #touch [data-a=KeyU],body:not(.foot) #touch [data-a=KeyL]{display:none}
+#touch nav:not(.all) #more~button{display:none}#touch nav.all #more{background:#f3b03f;color:#17191b}
+@media(max-aspect-ratio:3/4){#touch>[data-k]{width:76px;height:76px}#touch>[data-k=left]{left:12px}#touch>[data-k=right]{left:96px}#touch>[data-k=down]{right:96px}#touch>[data-k=up]{right:12px}#touch nav{left:12px;transform:none;width:calc(100vw - 24px)}body.ready #menu{background:linear-gradient(0deg,#0f1416f2 0%,#0f1416e0 48%,#0f141600 74%)}#card{width:auto;max-width:none;padding-right:24px}#bar{max-width:100%}#stats{font-size:11px}}
+@media(max-aspect-ratio:3/4){#msg{top:318px;font-size:16px;width:max-content;max-width:82vw;box-sizing:border-box}}

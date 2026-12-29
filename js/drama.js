@@ -28,7 +28,7 @@ export class Drama {
 
   // le joueur percute la voiture c à v m/s
   onHit(c, v) {
-    if (!c || c.self || c.amb || c.siren || !(v > 1)) return;
+    if (!c || c.self || c.amb || c.siren || c.wreck || c.skid || c.svc || !(v > 1)) return;
     const o = this.list.find(I => I.c === c); if (o) { o.hits++; o.v = Math.max(o.v, v); if (o.st === 'chasse') o.t = Math.min(o.t, 30); return; }
     if (this.list.length >= MAX) return;
     const I = { c, v, st: 'sonne', t: 0, life: 0, hits: 1, kind: null, ai: null, asked: false, ped: null, said: 0, sayT: 0, k: 'constat', mine: this.tr.player?.still > .8 }; c.nHit = (c.nHit || 0) + 1; this.list.push(I); this.stats.incidents++;
