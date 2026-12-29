@@ -34,6 +34,8 @@ export function render(sp, ref, rate = 22050) {
 function buffers(A, sp) { let b = cache.get(sp); if (!b) cache.set(sp, b = REF.map(r => { const d = render(sp, r), q = A.createBuffer(1, d.length, 22050); q.getChannelData(0).set(d); return q; })); return b; }
 // régime d'une voiture PNJ d'après sa vitesse : elle monte ses rapports comme un vrai conducteur
 export function npcRpm(c, sp, dt) {
+  if (Math.abs(c.v) < .4 && (c.wild || c.sp?.sport || c.chase) && /feu/.test(c.why || '')) { // au feu rouge, certains font vrombir leur moteur
+    c.rvN = (c.rvN ?? 1 + Math.random() * 2) - dt; if (c.rvN <= 0) { c.rvK = c.rvK > 0 ? c.rvK - 1 : 1 + Math.floor(Math.random() * 3); c.rvG = c.rvK > 0 ? .34 : 0; c.rvN = c.rvK > 0 ? .62 : 2 + Math.random() * 4; } c.rvG = (c.rvG || 0) - dt; const on = c.rvG > 0, t = on ? sp.idle + (sp.max - sp.idle) * .72 : sp.idle; c.erpm = (c.erpm || sp.idle) + (t - (c.erpm || sp.idle)) * Math.min(1, dt * (on ? 8 : 4)); return { rpm: c.erpm, load: on ? 1 : .12 }; }
   const kmh = Math.abs(c.v) * 3.6, R = [.24, .42, .62, .82, 1], load = Math.max(0, Math.min(1, (c.a || 0) / 2.5)), up = sp.idle + (sp.max - sp.idle) * (c.wild || c.chase ? .8 : .3 + load * .22), rpm = g => kmh / (sp.top * R[g]) * 1000; let g = c.eg || 0;
   c.egT = (c.egT || 0) - dt; if (c.egT <= 0) { if (g < 4 && rpm(g) > up) { g++; c.egT = .5; } else if (g > 0 && rpm(g) < sp.idle * 1.35) { g--; c.egT = .3; } } c.eg = g; const tgt = Math.max(sp.idle, Math.min(sp.max, rpm(g))); c.erpm = (c.erpm || sp.idle) + (tgt - (c.erpm || sp.idle)) * Math.min(1, dt * 9); return { rpm: c.erpm, load };
 }
