@@ -14,7 +14,7 @@ export const MODELS = [
   { id: 'renault-scenic', hp: 105, kg: 1350, name: 'Renault Scénic', length: 4.26, wheelR: .32, colors: [0xffffff], w: 2 },
   { id: 'citroen-xsara', hp: 110, kg: 1280, name: 'Citroën Xsara Picasso', length: 4.28, wheelR: .31, paint: /material_0/, colors: PAL, w: 2 },
   { id: 'fiat-uno', hp: 116, kg: 845, name: 'Fiat Uno Turbo', length: 3.69, wheelR: .28, paint: /^paint$/, colors: PAL, w: 1.5 },
-  { id: 'kia-soul', hp: 140, kg: 1350, name: 'Kia Soul', length: 4.2, wheelR: .32, colors: [0xffffff], w: 1 },
+  { id: 'kia-soul', hp: 140, kg: 1350, name: 'Kia Soul', flip: true, length: 4.2, wheelR: .32, colors: [0xffffff], w: 1 },
   { id: 'toyota-corolla', hp: 75, kg: 900, name: 'Toyota Corolla', length: 4.0, wheelR: .29, paint: /^body$/, colors: PAL, w: 1 },
   { id: 'vw-transporter', hp: 50, kg: 1050, name: 'VW Combi T1', length: 4.28, wheelR: .33, paint: /Blue_Car_Paint/, colors: [0x2f6d8c, 0xa33a28, 0x4d7a55, 0xc98d2b], w: .7 },
   { id: 'mercedes-sprinter', hp: 150, kg: 2200, name: 'Mercedes Sprinter', length: 5.6, wheelR: .35, drop: /Color_A13/, paint: /^Color_A01_1$/, colors: [0xf0f0ec, 0xf0f0ec, 0xc9ccd0, 0xd9a514, 0x23415f], w: 1, mat: { 'Glass|^Material': 0x0c1114, 'Color_A11|Color_B02': 0x17181a, 'Color_A10': 0x3a3d41, 'Color_A25|Color_A01$|Color_A07': 0x8d939a, 'Color_A2': 0x8a0a08 } },
