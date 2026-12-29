@@ -206,6 +206,9 @@ for (const l of laneList) {
   const s = l.len * (.42 + R() * .1), o = lanePt(l, s, dim[2], {}), h = box(o.x, o.z, dim[0], dim[1], l.ux, l.uz, { kind, lane: l, s, lat: dim[2], hazard: true });
   addObs(h); hazards.push(h); l.e.obstacles.push(h);
 }
+// ---------- radars automatiques ----------
+export const radars = [];
+for (const e of [...edges].filter(e => e.limit > 10 && !e.obstacles.length).sort((a, b) => b.L - a.L)) { if (radars.length >= 5) break; if (radars.some(r => Math.hypot(r.x - (e.a.x + e.b.x) / 2, r.z - (e.a.z + e.b.z) / 2) < 190)) continue; for (let s = e.L * .5; s < e.L * .75; s += 1.7) { const sd = e.id % 2 ? 1 : -1, p = edgePt(e, s, sd * (HALF + (e.park ? PARK : 0) + .75)); if (near(p.x, p.z, 1.5).some(o => inBox(p.x, p.z, o, 1.1))) continue; const o = box(p.x, p.z, .26, .26, e.ux, e.uz, { kind: 'radar', e, s }); addObs(o); radars.push(o); break; } }
 // ---------- parcs ----------
 for (const b of blocks) {
   const N = b.park ? 34 : 9; let t = 0;

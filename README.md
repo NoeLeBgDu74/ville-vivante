@@ -8,13 +8,19 @@ Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque
 - `js/map.js` est la carte partagée : rues, voies, carrefours, passages piétons, trottoirs, bâtiments, mobilier, voitures garées, chantiers.
 - `js/traffic.js` : distance de freinage, réservation des carrefours, priorité à droite, feux, alternat devant un obstacle, déport par la gauche quand la voie d'en face est libre, écart si tu arrives en face.
 - `js/peds.js` : trottoirs, contournement du mobilier et des autres, traversée seulement quand c'est sûr, esquive de ta voiture.
+- Rétrécissements : chacun son tour, et on ne s'engage pas si on ne peut pas ressortir.
+- Parking : des voitures se garent (clignotant, manœuvre, le conducteur descend) et d'autres quittent leur place.
+- Ambulance avec sirène : le trafic se range et lui laisse le carrefour.
 - Touche **V** en jeu : affiche le trajet prévu et la raison de chaque geste.
 
 ## Commandes
-ZQSD / flèches conduire · Espace frein à main · C caméra · souris regarder · B regarder derrière · V vision des PNJ · M plan et GPS · T mode taxi · N heure · P pluie · H klaxon · K couleur · R remettre sur la route · Échap pause. Manette et tactile pris en charge.
+ZQSD / flèches conduire · Espace frein à main · C caméra · souris regarder · B regarder derrière · V vision des PNJ · M plan et GPS · O pilote automatique (suit le GPS s'il y a une destination) · T mode taxi · G changer de voiture (12 modèles) · N heure · P pluie · F suivre un habitant · A / E clignotants · H klaxon · K couleur · R remettre sur la route · Échap pause. Manette et tactile pris en charge.
+
+## Règles
+Permis à 12 points : radars (points bleus du plan), feux rouges, trottoirs, gros chocs et piétons coûtent des points ; 1 km sans faute en rend un.
 
 ## Tests sans affichage
-`node tools/t2.mjs <voitures> <piétons> <secondes> <graine> [park]` compte tous les chocs ; `node tools/t3.mjs phys` contrôle la conduite.
+`node tools/t2.mjs <voitures> <piétons> <secondes> <graine> [park|amb]` compte tous les chocs ; `node tools/t3.mjs phys` contrôle la conduite.
 
 ## Crédits des modèles 3D (Sketchfab, allégés et recolorés)
 | Modèle | Auteur | Licence |
