@@ -4,14 +4,15 @@ const specs=[[3.83,1.67,3],[4.03,1.69,2],[3.43,1.63,2],[4.5,1.77,2],[4.28,1.75,2
 const t=new Traffic(specs,N,seed),pd=new Peds(P,t,5,seed+1); let hits={},ex={},seen=new Set(),dist=0,pdist=0,t0=Date.now(),near3=0,close=0,onroad=0,cross=0,maxStill=0; const near=[];
 const note=(k,id,s)=>{if(seen.has(id))return;seen.add(id);hits[k]=(hits[k]||0)+1;(ex[k]||=[]).length<4&&ex[k].push(s);};
 const d=c=>`${c.seg.kind}${c.seg.id} s${c.s.toFixed(1)}/${c.seg.len.toFixed(0)} v${c.v.toFixed(1)} "${c.why}" t${c.seg.turn??''} p${c.passes.length}`;
-let parks=0,leaves=0;t.onPark=()=>parks++;t.onLeave=()=>leaves++;let pl=null,sirD=0,sirT=0; const R=M.rng(seed*7);
-if(mode!=='none'&&mode!=='amb'){ // joueur : 'park' = se gare au milieu des voies ; 'mad' = conducteur fou qui suit les voies n'importe comment
+let drops=0,parks=0,leaves=0;t.onPark=()=>parks++;t.onLeave=()=>leaves++;let pl=null,sirD=0,sirT=0; const R=M.rng(seed*7);
+if(mode!=='none'&&mode!=='amb'&&mode!=='obs'){ // joueur : 'park' = se gare au milieu des voies ; 'mad' = conducteur fou qui suit les voies n'importe comment
   pl={kind:'player',hx:.95,hz:2.35,r:2.6,x:0,z:0,ux:1,uz:0,vx:0,vz:0,speed:0,still:0}; t.setPlayer(pl); }
 let L=null,s=0,timer=0,hard=0;
 for(let i=0;i<T*30;i++){ const tt=i/30;
   if(mode==='park'&&(timer-=1/30)<0){ timer=25; let ok=false; for(let k=0;k<200&&!ok;k++){L=M.lanes[Math.floor(R()*M.lanes.length)]; s=L.len*(.4+R()*.15); if(L.e.zones.length)continue; const o=M.lanePt(L,s,1.2+R()*.8,{}); if(t.cars.some(c=>Math.hypot(c.x-o.x,c.z-o.z)<30))continue; Object.assign(pl,{x:o.x,z:o.z,ux:o.ux,uz:o.uz,still:0});ok=true;} }
   if(mode==='park')pl.still+=1/30;
   if(process.argv[7]==='amb'||mode==='amb'){ if(i%1500==300)t.callAmbulance(5); if(i%1500==1450){const c=t.siren;t.endAmbulance();if(c)t.removeLast(c);} if(t.siren){sirD+=t.siren.v/30;sirT+=1/30;} }
+  if(mode==='obs'&&i%90===45){ if(t.props.length>=6)t.undrop(t.props[0]); for(let k=0;k<30;k++){const l=M.lanes[Math.floor(R()*M.lanes.length)],q=M.lanePt(l,l.len*(.3+R()*.4),1.75,{}),D=[[1,.35,'barrière'],[.98,.48,'canapé'],[.75,.6,'cartons']][k%3],o=t.drop(q.x,q.z,l.ux,l.uz,...D); if(typeof o==='object'){drops++;break;}} }
   t.step(1/30); pd.step(1/30);
   for(const c of t.cars){dist+=c.v/30; maxStill=Math.max(maxStill,c.stillT);}
   for(const p of pd.list){pdist+=(p.speed||0)/30; if(p.road)cross++; else if(M.onRoad(p.x,p.z)&&!p.fear)onroad++;}
@@ -24,4 +25,4 @@ for(let i=0;i<T*30;i++){ const tt=i/30;
   }
   for(const p of pd.list)for(const o of M.near(p.x,p.z,1,near)) if(o.gone)continue;else if(o.round?Math.hypot(o.x-p.x,o.z-p.z)<o.round+.1:M.inBox(p.x,p.z,o,.1))note('piéton-'+o.kind,p.id+'q'+o.id,'');
 }
-if(sirT)console.log('ambulance km/h',(sirD/sirT*3.6).toFixed(1)); console.log({N,P,T,seed,mode,hits,closePairs:close,kmh:+(dist/N/T*3.6).toFixed(1),pedms:+(pdist/P/T).toFixed(2),crossing:+(cross/T/30).toFixed(1),parks,leaves,pedOnRoad:+(onroad/T/30).toFixed(2),stuck:t.stuck||0,why:t.stuckWhy,maxStill:+maxStill.toFixed(0),ms:+((Date.now()-t0)/T/30).toFixed(3)}); if(Object.keys(ex).length)console.log(ex);
+if(sirT)console.log('ambulance km/h',(sirD/sirT*3.6).toFixed(1)); console.log({N,P,T,seed,mode,hits,closePairs:close,kmh:+(dist/N/T*3.6).toFixed(1),pedms:+(pdist/P/T).toFixed(2),crossing:+(cross/T/30).toFixed(1),parks,leaves,drops,pedOnRoad:+(onroad/T/30).toFixed(2),stuck:t.stuck||0,why:t.stuckWhy,maxStill:+maxStill.toFixed(0),ms:+((Date.now()-t0)/T/30).toFixed(3)}); if(Object.keys(ex).length)console.log(ex);

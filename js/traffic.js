@@ -9,7 +9,7 @@ const tmp = {}, tmp2 = {}, list = [];
 
 export class Traffic {
   constructor(specs, count, seed = 5) {
-    this.R = M.rng(seed); this.specs = specs; this.cars = []; this.t = 0; this.player = null; this.peds = null; this.contacts = 0; this.parkT = 3; this.count = count; for (const o of M.parked) this.bySlot(o);
+    this.R = M.rng(seed); this.specs = specs; this.cars = []; this.t = 0; this.player = null; this.peds = null; this.props = []; this.contacts = 0; this.parkT = 3; this.count = count; for (const o of M.parked) this.bySlot(o);
     for (const e of M.edges) e.zones = [];
     for (const h of M.hazards) {   // les obstacles connus de la carte deviennent des « zones à contourner »
       const lat = Math.min(LANE, h.lat - h.hx - 1.42);
@@ -94,6 +94,17 @@ export class Traffic {
     c.yawRate = ox * c.dz - oz * c.dx;
   }
   setPlayer(p) { this.player = p; }
+  // objet posé sur la chaussée par le joueur : tout le monde l'apprend aussitôt. Renvoie l'obstacle, ou la raison du refus.
+  drop(x, z, ux, uz, hx, hz, kind) {
+    const e = M.nearestEdge(x, z).e, l = e.ux * ux + e.uz * uz > 0 ? e.lf : e.lb, q = M.edgeLocal(e, x, z), s = M.edgeToLane(l, q.s);
+    if (Math.abs(q.lat) > HALF + .5) return 'Vise la chaussée';
+    if (s - hz - IN - 4 < 2 || s + hz + OUT + 7 > l.stop) return 'Trop près du carrefour';
+    if (e.obstacles.length || this.props.some(o => o.e === e)) return 'Il y a déjà un obstacle dans cette rue';
+    for (const c of this.cars) { if (c.slot && c.seg.kind === 'lane' && c.seg.e === e) return 'Une voiture manœuvre, réessaie'; const cs = c.seg === l ? c.s : c.seg.to === l && c.seg.kind === 'conn' ? c.s - c.seg.len : null; if (cs !== null && cs - c.wb - c.oh < s + hz + 3 && cs > s - hz - IN - 8 - c.v * c.v / 5) return 'Une voiture arrive, réessaie'; }
+    for (const c of l.opp.cars) if (c.off < 0 || c.passes.length) return 'Une voiture arrive, réessaie';
+    const p = M.lanePt(l, s, LANE + .25, {}), o = M.addObs(M.box(p.x, p.z, hx, hz, l.ux, l.uz, { kind, prop: true, e })); this.props.push(o); return o;
+  }
+  undrop(o) { const i = this.props.indexOf(o); if (i >= 0) this.props.splice(i, 1); M.delObs(o); }
 
   step(dt) {
     this.t += dt; const cs = this.cars;
@@ -123,18 +134,18 @@ export class Traffic {
   }
   // un véhicule arrêté au milieu de la voie (toi, ou un accidenté) devient un obstacle à contourner
   dynZones() {
-    const B = []; const p = this.player;
+    const B = [...this.props]; const p = this.player;
     if (p && p.still > 2.2) B.push(p); for (const c of this.cars) if (c.dazed > 0 && c.stillT > 1) B.push(c);
     for (const e of M.edges) if (e.zones.length) e.zones = e.zones.filter(z => !z.dyn || z.users.size || B.includes(z.src) && Math.hypot(z.src.x - z.px, z.src.z - z.pz) < .5);
     for (const b of B) for (const e of M.edges) {
       const q = M.edgeLocal(e, b.x, b.z); if (q.s < e.Ta || q.s > e.L - e.Tb || Math.abs(q.lat) > HALF + 1.2) continue;
-      const c = Math.abs(b.ux * e.ux + b.uz * e.uz), sn = Math.sqrt(1 - c * c), el = b.hz * c + b.hx * sn, ew = b.hx * c + b.hz * sn;
+      const c = Math.abs(b.ux * e.ux + b.uz * e.uz), sn = Math.sqrt(Math.max(0, 1 - c * c)), el = b.hz * c + b.hx * sn, ew = b.hx * c + b.hz * sn;
       for (const l of [e.lf, e.lb]) {
         const s = M.edgeToLane(l, q.s), lat = l.fwd ? q.lat : -q.lat; if (lat + ew < .35) continue;             // ne gêne pas cette voie
         if (e.zones.some(z => z.l === l && z.src === b)) continue;
         const left = lat - ew - 1.42, right = lat + ew + 1.42; let go = left; if (right <= 2.55) go = right; if (go < -2.35) continue;
         const s0 = s - el, s1 = s + el; if (s0 - IN - 3 < 2 || s1 + OUT + 6 > l.stop) continue;                    // pas la place avant le carrefour
-        if (l.cars.some(o => o !== b && o.s > s1 && o.s < s1 + 16 && o.v < 1)) continue;                       // c'est une file d'attente
+        if (!b.prop && l.cars.some(o => o !== b && o.s > s1 && o.s < s1 + 16 && o.v < 1)) continue;                       // c'est une file d'attente
         const z = this.zone(l, s0, s1, Math.min(go, LANE + .8), b); z.dyn = true; z.px = b.x; z.pz = b.z;
       }
     }

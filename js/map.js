@@ -142,6 +142,7 @@ export function addObs(o) {
   for (let i = Math.floor((o.x - o.r) / CELL); i <= Math.floor((o.x + o.r) / CELL); i++) for (let j = Math.floor((o.z - o.r) / CELL); j <= Math.floor((o.z + o.r) / CELL); j++) { const k = key(i, j); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(o); }
   return o;
 }
+export function delObs(o) { o.gone = true; for (let i = Math.floor((o.x - o.r) / CELL); i <= Math.floor((o.x + o.r) / CELL); i++) for (let j = Math.floor((o.z - o.r) / CELL); j <= Math.floor((o.z + o.r) / CELL); j++) { const c = grid.get(key(i, j)), k = c ? c.indexOf(o) : -1; if (k >= 0) c.splice(k, 1); } }
 let stamp = 0;
 export function near(x, z, r, out = []) {
   out.length = 0; stamp++;
