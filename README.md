@@ -4,7 +4,11 @@ Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque
 
 **Jouer : https://noelebgdu74.github.io/ville-vivante/** — en local : `node serve.js` puis http://localhost:8310
 
+![Une camionnette contourne un canapé posé par le joueur](docs/vision-pnj.jpg)
+![Le centre-ville la nuit](docs/nuit.jpg)
+
 ## Comment les PNJ réfléchissent
+- Touche **X** : pose un obstacle sur la route ; tout le monde l'apprend aussitôt et le contourne chacun son tour.
 - `js/map.js` est la carte partagée : rues, voies, carrefours, passages piétons, trottoirs, bâtiments, mobilier, voitures garées, chantiers.
 - `js/traffic.js` : distance de freinage, réservation des carrefours, priorité à droite, feux, alternat devant un obstacle, déport par la gauche quand la voie d'en face est libre, écart si tu arrives en face.
 - `js/peds.js` : trottoirs, contournement du mobilier et des autres, traversée seulement quand c'est sûr, esquive de ta voiture.
