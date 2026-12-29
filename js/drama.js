@@ -2,17 +2,17 @@
 import * as M from './map.js';
 
 const PH = {
-  calme: ['Rien de cassé ? Bon, je file, j’ai du pain à acheter.', 'Ce n’est que de la tôle, bonne journée !', 'Ça fera une histoire à raconter ce soir.', 'Pas grave, elle avait déjà vécu.', 'Allez, on oublie, je suis en retard.', 'Un petit bisou de pare-chocs, ça arrive.'],
+  calme: ['Regardez devant vous, la prochaine fois.', 'C’est bon, ça ira… mais faites attention !', 'Une rayure de plus. Merci bien.', 'J’ai pas le temps, là. Ouvrez les yeux !', 'Bon. On va dire que je n’ai rien vu.'],
   excuse: ['Oh pardon, je crois que je rêvassais !', 'Désolé, je cherchais ma station de radio…', 'Toutes mes excuses, j’étais mal placé.', 'Pardon ! Je vous dois un croissant.', 'Je suis confus, vraiment. Tout va bien ?', 'Désolé, c’est la première fois… aujourd’hui.'],
-  constat: ['Bonjour ! On regarde ça ensemble ?', 'Ça va, vous n’avez rien ?', 'Bon, on respire, tout le monde est entier.', 'Je dirais… trois coups de polish et c’est réglé.', 'Je note : une rayure, zéro blessé.', 'Vous avez un stylo ? Moi non plus. On laisse tomber.'],
-  enerve: ['Non mais, vous avez vu ma portière ?', 'Je venais juste de la laver !', 'Et le frein, c’est pour décorer ?', 'Le code de la route, ça se relit, vous savez !', 'Mon garagiste va encore partir en vacances grâce à vous.', 'Je l’avais garée dans ma tête, cette voiture neuve !', 'On ne joue pas aux autos tamponneuses, ici !'],
-  repete: ['Encore vous ? On va finir par se tutoyer.', 'Deux fois ! Vous faites collection ?', 'Je vais installer des coussins sur les portières.'],
-  fuite: ['Hé ! Revenez, on n’a pas fini !', 'Ah non, pas si vite !', 'Il s’en va ! Je remonte en voiture !'],
-  chasse: ['Je vous suis, on va discuter !', 'Vous n’irez pas loin, je connais la ville !', 'Arrêtez-vous, j’ai deux mots à vous dire !'],
-  attrape: ['Ah ! Enfin arrêté !', 'Ouf… vous conduisez vite, dites donc.', 'Voilà, on peut parler maintenant.'],
-  pieton: ['À pied, vous êtes déjà plus prudent.', 'Ah, vous voilà ! C’est à vous, ce bolide ?', 'Belle marche. Et ma carrosserie, alors ?'],
-  abandon: ['Bon, tant pis, je rentre chez moi.', 'Pff… il est trop rapide pour moi.', 'Je laisse tomber, mon café refroidit.'],
-  fin: ['Allez, soyez prudent !', 'Bon, on en reste là. Bonne route !', 'Sans rancune, mais doucement !', 'Je remonte, sinon je vais m’énerver pour rien.'],
+  constat: ['Vous avez vu ce que vous avez fait ?', 'Je veux votre assurance. Tout de suite.', 'Regardez-moi cette aile ! Qui paie, hein ?', 'On fait un constat, et vous ne bougez pas d’ici.', 'Vous étiez où, là ? Sur votre téléphone ?'],
+  enerve: ['Mais ça va pas la tête ?!', 'Vous savez conduire, ou quoi ?!', 'Non mais regardez ma voiture !', 'Vous l’avez eu où, votre permis ?!', 'Vous allez me rembourser, je vous le garantis !', 'C’est pas possible de conduire comme ça !', 'Vous êtes un danger public !', 'Les freins, vous connaissez ?!', 'J’appelle la police, moi !'],
+  repete: ['ENCORE vous ?! Vous le faites exprès !', 'C’est la deuxième fois ! Ça suffit !', 'Là, c’est trop. Descendez de là !', 'Vous me cherchez, c’est ça ?!'],
+  fuite: ['Hé ! Où vous allez comme ça ?!', 'Délit de fuite ! J’ai votre plaque !', 'Revenez ici tout de suite !'],
+  chasse: ['Tu crois que je vais te laisser filer ?!', 'Arrêtez-vous ! ARRÊTEZ-VOUS !', 'Je ne vous lâche pas !'],
+  attrape: ['Alors, on fait moins le malin ?!', 'Vous comptiez aller où, là ?!', 'Terminé ! On s’explique maintenant !'],
+  pieton: ['Ah, c’est vous ! Venez voir ce que vous avez fait !', 'Vous osez descendre ? Regardez-moi ça !', 'C’est à vous, ce bolide ? Bravo, vraiment.'],
+  abandon: ['J’ai noté votre plaque !', 'Vous ne perdez rien pour attendre !', 'Lâche ! Vous assumez rien !'],
+  fin: ['Et que je ne vous revoie plus !', 'Allez, dégagez de ma vue !', 'Vous aurez des nouvelles de mon assurance.', 'Franchement… rendez votre permis.'],
   tombe: ['Aïe… bon, je retourne m’asseoir.', 'Ouille ! La marche, ce n’est plus de mon âge.'],
 };
 export const PHRASES = PH;
@@ -31,12 +31,13 @@ export class Drama {
     if (!c || c.self || c.amb || c.siren || !(v > 1)) return;
     const o = this.list.find(I => I.c === c); if (o) { o.hits++; o.v = Math.max(o.v, v); if (o.st === 'chasse') o.t = Math.min(o.t, 30); return; }
     if (this.list.length >= MAX) return;
-    const I = { c, v, st: 'sonne', t: 0, life: 0, hits: 1, kind: null, ai: null, asked: false, ped: null, said: 0, sayT: 0, k: 'constat' }; c.nHit = (c.nHit || 0) + 1; this.list.push(I); this.stats.incidents++;
-    const B = this.h.brain; if (B?.react) { I.asked = true; try { Promise.resolve(B.react({ vitesse_kmh: Math.round(v * 3.6), choc: v > 6 ? 'fort' : v > 3 ? 'moyen' : 'léger', deja_touche: c.nHit - 1, caractere: c.wild ? 'casse-cou' : c.mood > .7 ? 'nerveux' : c.mood < .3 ? 'très calme' : 'ordinaire', joueur: this.h.onFoot?.() ? 'à pied' : 'en voiture' })).then(r => { if (I.st === 'sonne') I.ai = r && ['excuse', 'calme', 'enerve', 'poursuite'].includes(r.reaction) ? r : null; I.asked = false; }, () => { I.asked = false; }); } catch { I.asked = false; } }
+    const I = { c, v, st: 'sonne', t: 0, life: 0, hits: 1, kind: null, ai: null, asked: false, ped: null, said: 0, sayT: 0, k: 'constat', mine: this.tr.player?.still > .8 }; c.nHit = (c.nHit || 0) + 1; this.list.push(I); this.stats.incidents++;
+    const B = this.h.brain; if (B?.react) { I.asked = true; try { Promise.resolve(B.react({ vitesse: Math.round(v * 3.6), voiture: c.sp?.name, caractere: c.wild ? 'casse-cou sanguin' : c.mood > .6 ? 'nerveux' : c.mood < .2 ? 'calme' : 'ordinaire', tort: I.mine ? 'habitant' : 'joueur', historique: c.nHit > 1 ? ['le joueur a déjà percuté cette voiture ' + (c.nHit - 1) + ' fois'] : [] })).then(r => { if (I.st === 'sonne') I.ai = r && ['excuse', 'calme', 'enerve', 'poursuite'].includes(r.reaction) ? r : null; I.asked = false; }, () => { I.asked = false; }); } catch { I.asked = false; } }
   }
-  local(I) { // décision sans IA : la plupart restent calmes
-    const c = I.c, g = (c.mood ?? .5) * .5 + Math.min(.25, I.v * .025) + (c.wild ? .15 : 0) + Math.min(.4, ((c.nHit || 1) - 1) * .2), r = this.R();
-    const chase = Math.max(0, g - .33) * .4, ang = chase + g * .5; return r < chase ? 'poursuite' : r < ang ? 'enerve' : r < ang + (1 - ang) * .4 ? 'excuse' : 'calme';
+  local(I) { // décision sans IA : plus le choc est fort (ou répété), plus ça chauffe
+    const c = I.c, g = .2 + (c.mood ?? .5) * .4 + Math.min(.4, I.v * .06) + (c.wild ? .15 : 0) + Math.min(.4, ((c.nHit || 1) - 1) * .2), r = this.R();
+    if (I.mine) return r < .6 ? 'excuse' : r < .85 ? 'calme' : 'enerve'; // c'est lui qui t'est rentré dedans
+    const chase = Math.max(0, g - .45) * .5, ang = Math.min(.95, chase + g); return r < chase ? 'poursuite' : r < ang ? 'enerve' : r < ang + (1 - ang) * .12 ? 'excuse' : 'calme';
   }
   // phrase suivante : d'abord celles de l'IA, sinon la réserve locale
   line(I, k) { const a = I.ai?.phrases; if (Array.isArray(a)) while (I.said < a.length) { const s = a[I.said++]; if (typeof s === 'string' && s.trim()) return s.trim().replace(/[«»"]/g, '').slice(0, 120); } return this.pick(k); }
@@ -79,15 +80,15 @@ export class Drama {
     switch (I.st) {
       case 'sonne': {
         c.dazed = Math.max(c.dazed, .5); if (I.t > LIM.sonne) return this.leave(I); if (c.push || c.v > .1 || I.t < 1.1 || I.asked && !I.ai && I.t < 2.5) return;
-        const k = I.kind = I.ai?.reaction || this.local(I); I.asked = false; this.stats.reactions[k] = (this.stats.reactions[k] || 0) + 1; const near = d < 22 && sp < 1.5, again = c.nHit > 1;
+        let k = I.ai?.reaction || this.local(I); if (I.ai && (k === 'calme' || k === 'excuse') && !I.mine && (I.v > 3 || c.nHit > 1) && this.R() < .75) { k = 'enerve'; I.ai = null; } I.kind = k; I.asked = false; this.stats.reactions[k] = (this.stats.reactions[k] || 0) + 1; const near = d < 22 && sp < 1.5, again = c.nHit > 1;
         if (k === 'poursuite' || k === 'enerve') { if (near && this.exit(I, again ? 'repete' : 'enerve')) return; if (!near && k === 'poursuite' && d < 150) return this.chase(I); this.talk(I, this.line(I, again ? 'repete' : 'enerve')); this.h.horn?.(c); return this.leave(I); }
-        if (k === 'calme' && near && I.v > 3 && this.R() < .5 && this.exit(I, 'constat')) return;
+        if (k === 'calme' && near && I.v > 1.5 && this.R() < .8 && this.exit(I, 'constat')) return;
         this.talk(I, this.line(I, k)); return this.leave(I);
       }
       case 'descend': {
         if (this.fell(I)) return; if (sp > 2.5 && dist(p, T) > 9 || dist(p, T) > 34) return this.lost(I); if (I.t > LIM.descend) return this.back(I);
         if ((I.n -= dt) <= 0) { I.n = .4; I.goal = this.beside(I); this.walk(I, I.goal, I.kind !== 'calme' && dist(p, T) > 7); } p.face = { x: T.x, z: T.z };
-        if (dist(p, I.goal) < I.goal.r + .35 || dist(p, T) < 2.1) { p.tgt = null; this.go(I, 'parle'); I.lines = 2 + (this.R() < .5 ? 1 : 0); } return;
+        if (dist(p, I.goal) < I.goal.r + .35 || dist(p, T) < 2.1) { p.tgt = null; this.go(I, 'parle'); I.lines = 3 + (this.R() < .5 ? 1 : 0); } return;
       }
       case 'parle': {
         if (this.fell(I)) return; p.face = { x: T.x, z: T.z }; if (dist(p, T) > 6.5) return sp > 1.5 ? this.lost(I) : this.go(I, 'descend');
