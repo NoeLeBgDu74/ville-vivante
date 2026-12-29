@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset=utf8><base href="/"><style>body{margin:0;background:#999}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// Planche de contrôle : face et dos de chaque modèle, grille de 10 cm (traits forts à 50 cm) et position des feux de js/lamps.js
+import * as THREE from 'three'; import { MODELS, loadModel } from '/js/cars.js';
+const q = new URLSearchParams(location.search), from = +q.get('i') || 0, N = +q.get('n') || 3, L = await import('/js/lamps.js?' + Math.random()).catch(() => null);
+const cw = 424, ch = 356, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(cw * N, ch * 2); document.body.append(r.domElement); r.setScissorTest(true); r.setClearColor(0xb8c0c8);
+const ms = MODELS.slice(from, from + N); let n = 0;
+for (const s of ms) { const h = await loadModel(s), sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x888888, 3)); const d = new THREE.DirectionalLight(0xffffff, 2); sc.add(d);
+  for (const a of h.parts) { const m = new THREE.Mesh(a.geo, a.mat); if (a.key === 'paint') { m.material = a.mat.clone(); m.material.color.set(0x7799bb); } sc.add(m); }
+  for (const [row, f] of [[1, 1], [0, -1]]) { const W = 2.2, H = W * ch / cw, cam = new THREE.OrthographicCamera(-W / 2, W / 2, H, 0, .1, 30); cam.position.set(0, 0, 12 * f); cam.lookAt(0, 0, 0); d.position.set(2, 4, 8 * f);
+    const g = [], G = []; for (let x = -1; x <= 1.01; x += .1) (Math.abs(Math.round(x * 10) % 5) < .1 ? G : g).push(x, 0, 6 * f, x, H, 6 * f); for (let y = 0; y < H; y += .1) (Math.round(y * 10) % 5 === 0 ? G : g).push(-1.1, y, 6 * f, 1.1, y, 6 * f);
+    const mk = (p, c, o) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const l = new THREE.LineSegments(b, new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o })); sc.add(l); return l; }; const tmp = [mk(g, 0, .22), mk(G, 0xff0000, .55)];
+    const l = L?.LAMPS[s.id]; if (l) for (const [k, c] of [['h', 0x00ff40], ['t', 0xffff00], ['f', 0xff00ff], ['b', 0x00ffff]]) if (l[k] && (f > 0) === (k === 'h' || k === 'f')) for (const q of [-1, 1]) { const m = new THREE.Mesh(new THREE.RingGeometry(.035, .05, 20), new THREE.MeshBasicMaterial({ color: c, side: 2 })); m.position.set(q * l[k][0], l[k][1], 6.1 * f); sc.add(m); tmp.push(m); }
+    r.setViewport(n * cw, row * ch, cw, ch); r.setScissor(n * cw, row * ch, cw, ch); r.render(sc, cam); for (const t of tmp) sc.remove(t); }
+  n++; }
+document.title = 'ok ' + ms.map(s => s.id).join(',');
+</script>

@@ -47,3 +47,8 @@ Permis à 12 points : radars (points bleus du plan), feux rouges, trottoirs, gro
 | BMW m4 CSL 2023 | Black Snow | CC BY 4.0 |
 
 Liens d'origine dans les métadonnées `asset.extras` de chaque GLB. Son moteur : FiExhaust, « BMW M4 CSL engine and exhaust sound », Wikimedia Commons, CC BY 3.0 (découpé en boucles). Ciels et textures : Poly Haven (CC0). Personnages : Quaternius (CC0). Projet de fan sans lien avec les marques.
+
+## Motos (CC BY 4.0, allégées et modifiées)
+- [Suzuki GSXR 750](https://sketchfab.com/3d-models/suzuki-gsxr-750-3e05cd872ef0458ca3d6b0770bb03622) par Silyboy
+- [suzuki gsx 750 Bike 3D model](https://sketchfab.com/3d-models/suzuki-gsx-750-bike-3d-model-23a81cec59b24849bcc96027fd2871a7) par nouter2077
+- [(FREE) Honda CRF 450](https://sketchfab.com/3d-models/free-honda-crf-450-c80f0e732e844580af412958c9d67315) par Jacobdesigns (phare, feu et clignotants ajoutés)

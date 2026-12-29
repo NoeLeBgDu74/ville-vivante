@@ -38,7 +38,7 @@ export function prepareModel(scene, spec) {
   // 2. orientation + échelle + pose au sol
   let box = robustBox(meshes, 0.001, 0.999); let size = box.getSize(new THREE.Vector3());
   let yaw = size.x > size.z ? -Math.PI / 2 : 0;
-  if (spec.flip) yaw += Math.PI;
+  if (spec.flip) yaw += Math.PI; yaw += spec.yaw || 0; // yaw : modèle livré de travers
   wrap.rotation.y = yaw; root.updateMatrixWorld(true);
   box = robustBox(meshes, 0.001, 0.999); size = box.getSize(new THREE.Vector3());
   const s = spec.length / size.z; wrap.scale.setScalar(s); root.updateMatrixWorld(true);
