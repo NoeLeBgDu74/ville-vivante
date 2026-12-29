@@ -14,7 +14,8 @@ export class Peds {
   blocked(x, z, me, m) { for (const o of M.near(x, z, 1.2, tmp)) if (o.round ? (o.x - x) ** 2 + (o.z - z) ** 2 < (o.round + m) ** 2 : M.inBox(x, z, o, m)) return o; for (const p of this.list) if (p !== me && (p.x - x) ** 2 + (p.z - z) ** 2 < .35) return p; return null; }
   bucket(x, z) { return Math.floor(x / 4) * 5003 + Math.floor(z / 4); }
   around(x, z, out) { out.length = 0; const i = Math.floor(x / 4), j = Math.floor(z / 4); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const c = this.hash.get((i + a) * 5003 + j + b); if (c) for (const p of c) out.push(p); } return out; }
-  step(dt) {
+  step(dt) { { const q = this.tr.player; if (q && dt > 0) { const w = ((this.pux ?? q.ux) * q.uz - (this.puz ?? q.uz) * q.ux) / dt; this.pux = q.ux; this.puz = q.uz; this.kap = (this.kap || 0) * .7 + .3 * (q.speed > 1.5 ? w / q.speed : 0); } else this.kap = 0; } // courbure de ta trajectoire
+   
     this.hash.clear(); for (const p of this.list) { const k = this.bucket(p.x, p.z); let c = this.hash.get(k); if (!c) this.hash.set(k, c = []); c.push(p); }
     for (const p of this.list) this.one(p, dt);
   }
@@ -42,7 +43,7 @@ export class Peds {
     p.fear = Math.max(0, (p.fear || 0) - dt); let ex = 0, ez = 0;
     if (pl && pl.speed > 1.6) {
       const dx = p.x - pl.x, dz = p.z - pl.z, d2 = dx * dx + dz * dz;
-      if (d2 < 32 * 32) { const v = pl.speed, vx = pl.vx / v, vz = pl.vz / v, f = dx * vx + dz * vz, la = -dx * vz + dz * vx, T = (f - pl.hz) / v, lim = pl.hx + .95 + Math.min(1.1, v * .05); if (f > -1 && T < 1.9 && Math.abs(la) < lim) { const s = la >= 0 ? 1 : -1; let sd = s; if (Math.abs(la) < .5 && this.blocked(p.x - vz * 1.2 * s, p.z + vx * 1.2 * s, p, .3)) sd = -s; ex = -vz * sd; ez = vx * sd; if (!p.fear) this.scared = (this.scared || 0) + 1; p.fear = Math.max(p.fear, .8); p.flee = 1; } }
+      if (d2 < 32 * 32) { const v = pl.speed, vx = pl.vx / v, vz = pl.vz / v, f = dx * vx + dz * vz, la = -dx * vz + dz * vx, T = (f - pl.hz) / v, bend = Math.max(-5, Math.min(5, .5 * this.kap * f * Math.abs(f))), off = la - (f > 0 ? bend : 0), lim = pl.hx + (p.road ? .55 : .32), brakes = pl.brk > .4 && v * v / 13 < f - pl.hz - .8; if (f > -1 && T < (p.road ? 1.7 : 1.35) && !brakes && Math.abs(off) < lim) { const s = off >= 0 ? 1 : -1; let sd = s; if (Math.abs(off) < .5 && this.blocked(p.x - vz * 1.2 * s, p.z + vx * 1.2 * s, p, .3)) sd = -s; ex = -vz * sd; ez = vx * sd; if (!p.fear) this.scared = (this.scared || 0) + 1; p.fear = Math.max(p.fear, .5); p.flee = 1; } }
     }
     let gx, gz, sp = p.base * (p.road ? 1.25 : 1) * (this.rain ? 1.15 : 1);
     if (ex || ez) { gx = ex; gz = ez; sp = 4.6 + p.mood; }

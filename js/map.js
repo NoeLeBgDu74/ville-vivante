@@ -254,3 +254,15 @@ export function distTo(e) {
   while (Q.size) { let b = null; for (const n of Q) if (D.has(n) && (!b || D.get(n) < D.get(b))) b = n; if (!b) break; Q.delete(b); for (const a of b.arms) { const m = a.e.a === b ? a.e.b : a.e.a, d = D.get(b) + a.e.L; if (!D.has(m) || d < D.get(m)) D.set(m, d); } }
   return D;
 }
+
+// ---------- lignes au sol : connues des conducteurs ET dessinées telles quelles ----------
+// carrefour en T sans feu : la rue qui débouche a un STOP, la rue principale garde la priorité
+for (const n of nodes) if (n.ctl && !n.light && n.deg === 3) { let m = 2, k = 0; for (let i = 0; i < 3; i++) { const p = n.arms[(i + 1) % 3], q = n.arms[(i + 2) % 3], d = p.ux * q.ux + p.uz * q.uz; if (d < m) { m = d; k = i; } } if (m < -.7) { n.arms[k].stop = true; n.arms.forEach((a, i) => { if (i !== k) a.main = true; }); } }
+const SOLID = 14;
+for (const e of edges) { // solid : ligne continue ; works : marquage jaune provisoire autour d'un obstacle permanent
+  e.solid = []; e.works = hazards.filter(h => h.lane.e === e).map(h => { const s = laneToEdge(h.lane, h.s); return [s - h.hz - 12, s + h.hz + 12]; });
+  const free = (a, b, up) => { for (const [x, y] of e.works) if (x < b && y > a) { if (up) b = x; else a = y; } if (b - a > 4) e.solid.push([a, b]); };
+  if (e.a.ctl) free(e.Ta + 5.4, e.Ta + 5.4 + SOLID, true); if (e.b.ctl) free(e.L - e.Tb - 5.4 - SOLID, e.L - e.Tb - 5.4, false);
+}
+export const solidAt = (e, a, b) => e.solid.some(([x, y]) => x < b && y > a);
+export const armOf = l => l._arm ||= l.to.arms.find(a => a.e === l.e);
