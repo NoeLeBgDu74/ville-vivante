@@ -1,4 +1,4 @@
-# VILLE VIVANTE
+# QUARTIER LIBRE
 
 Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque conducteur et chaque piéton connaît la carte** et évite les obstacles, les autres et toi.
 
