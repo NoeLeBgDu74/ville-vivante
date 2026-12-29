@@ -9,7 +9,7 @@ Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque
 ![Vue intérieure : compteur, GPS et rétroviseur en direct](docs/interieur.jpg)
 
 ## Comment les PNJ réfléchissent
-- Touche **X** : pose un obstacle sur la route ; tout le monde l'apprend aussitôt et le contourne chacun son tour.
+- Touche **I** : pose un objet sur la route ; tout le monde l'apprend aussitôt et le contourne chacun son tour.
 - `js/map.js` est la carte partagée : rues, voies, carrefours, passages piétons, trottoirs, bâtiments, mobilier, voitures garées, chantiers.
 - `js/traffic.js` : distance de freinage, réservation des carrefours, priorité à droite, feux, alternat devant un obstacle, déport par la gauche quand la voie d'en face est libre, écart si tu arrives en face.
 - `js/peds.js` : trottoirs, contournement du mobilier et des autres, traversée seulement quand c'est sûr, esquive de ta voiture.
@@ -22,6 +22,7 @@ Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque
 - Les habitants ont un prénom, une maison, un travail et une journée. À pied, on peut leur parler.
 - Un conducteur percuté descend, râle, réclame un constat ou te poursuit ; si c'est lui qui a tort, il s'excuse.
 - Certains conduisent vite et perdent parfois l'arrière : ils rattrapent, ou ils finissent dans le décor. La police, l'ambulance et la dépanneuse arrivent alors par la route.
+- Aucun chantier n'apparaît tout seul : une camionnette arrive, deux ouvriers posent panneau, cônes et barrière un par un, travaillent, puis remballent.
 - Portières qui s'ouvrent (en élytre sur la SVJ), vitres, moteurs qui vrombissent au feu rouge, un son par modèle.
 - Un relais Groq choisit certaines réactions et paroles ; sans lui, le jeu décide seul.
 
@@ -29,7 +30,7 @@ Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque
 Dans la M4, le compteur, le GPS et le rétroviseur fonctionnent vraiment.
 
 ## Commandes
-ZQSD / flèches conduire · Espace frein à main · C caméra · souris regarder · B regarder derrière · V vision des PNJ · M plan et GPS · O pilote automatique (suit le GPS s'il y a une destination) · T mode taxi · G changer de véhicule (voitures, sportives et motos) · J sortir ou monter · U vitre · L parler · Maj cabrer à moto · X obstacle · N heure · P pluie · X poser un obstacle (ou le ramasser) · F suivre un habitant · A / E clignotants · H klaxon · K couleur · R remettre sur la route · Échap pause. Manette et tactile pris en charge.
+ZQSD / flèches conduire · Espace frein à main · C caméra · souris regarder · B regarder derrière · V vision des PNJ · M plan et GPS · O pilote automatique (suit le GPS s'il y a une destination) · T mode taxi · G changer de véhicule (voitures, sportives et motos) · J sortir ou monter · U vitre · L parler · Maj cabrer à moto · N heure · P pluie · X appeler une équipe de chantier · I poser un objet (ou le ramasser) · F suivre un habitant · A / E clignotants · H klaxon · K couleur · R remettre sur la route · Échap pause. Manette et tactile pris en charge.
 
 ## Règles
 Permis à 12 points : radars (points bleus du plan), feux rouges, trottoirs, gros chocs et piétons coûtent des points ; 1 km sans faute en rend un.

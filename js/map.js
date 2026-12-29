@@ -206,7 +206,7 @@ for (const l of laneList) {
   if (hazards.length >= 16) break; if (used.has(l.e.id)) continue; used.add(l.e.id);
   const kind = TYPES[hazards.length % TYPES.length], dim = { travaux: [1.0, 4.2, 2.35], livraison: [.99, 2.8, 2.45], panne: [.88, 2.1, 2.5], cartons: [.5, .7, 2.75], poubelles: [.45, .9, 2.95], branche: [.8, 1.1, 2.55] }[kind];
   const s = l.len * (.42 + R() * .1), o = lanePt(l, s, dim[2], {}), h = box(o.x, o.z, dim[0], dim[1], l.ux, l.uz, { kind, lane: l, s, lat: dim[2], hazard: true });
-  addObs(h); hazards.push(h); l.e.obstacles.push(h);
+  if (kind !== 'travaux') addObs(h); hazards.push(h); l.e.obstacles.push(h);
 }
 // ---------- clôtures des jardins : haie, muret ou piquets, avec un passage devant la porte ----------
 export const fences = [], paths = [];
@@ -216,6 +216,8 @@ for (const b of buildings) { if (b.central) continue; const gap = Math.abs(edgeL
 // ---------- radars automatiques ----------
 export const radars = [];
 for (const e of [...edges].filter(e => e.limit > 10 && !e.obstacles.length).sort((a, b) => b.L - a.L)) { if (radars.length >= 5) break; if (radars.some(r => Math.hypot(r.x - (e.a.x + e.b.x) / 2, r.z - (e.a.z + e.b.z) / 2) < 190)) continue; for (let s = e.L * .5; s < e.L * .75; s += 1.7) { const sd = e.id % 2 ? 1 : -1, p = edgePt(e, s, sd * (HALF + (e.park ? PARK : 0) + .75)); if (near(p.x, p.z, 1.5).some(o => inBox(p.x, p.z, o, 1.1))) continue; const o = box(p.x, p.z, .26, .26, e.ux, e.uz, { kind: 'radar', e, s }); addObs(o); radars.push(o); break; } }
+// aucun chantier d'avance : ce sont les équipes de works.js qui viennent les installer (l'emplacement n'a servi qu'à garder la même ville)
+for (let i = hazards.length - 1; i >= 0; i--) if (hazards[i].kind === 'travaux') { const h = hazards[i], o = h.lane.e.obstacles; o.splice(o.indexOf(h), 1); hazards.splice(i, 1); }
 // ---------- parcs ----------
 for (const b of blocks) {
   const N = b.park ? 34 : 9; let t = 0;
@@ -259,7 +261,7 @@ export function distTo(e) {
 // carrefour en T sans feu : la rue qui débouche a un STOP, la rue principale garde la priorité
 for (const n of nodes) if (n.ctl && !n.light && n.deg === 3) { let m = 2, k = 0; for (let i = 0; i < 3; i++) { const p = n.arms[(i + 1) % 3], q = n.arms[(i + 2) % 3], d = p.ux * q.ux + p.uz * q.uz; if (d < m) { m = d; k = i; } } if (m < -.7) { n.arms[k].stop = true; n.arms.forEach((a, i) => { if (i !== k) a.main = true; }); } }
 const SOLID = 14;
-for (const e of edges) { // solid : ligne continue ; works : marquage jaune provisoire autour d'un obstacle permanent
+for (const e of edges) { // solid : ligne continue ; works : tronçon sans ligne continue autour d'un obstacle, pour pouvoir le contourner
   e.solid = []; e.works = hazards.filter(h => h.lane.e === e).map(h => { const s = laneToEdge(h.lane, h.s); return [s - h.hz - 12, s + h.hz + 12]; });
   const free = (a, b, up) => { for (const [x, y] of e.works) if (x < b && y > a) { if (up) b = x; else a = y; } if (b - a > 4) e.solid.push([a, b]); };
   if (e.a.ctl) free(e.Ta + 5.4, e.Ta + 5.4 + SOLID, true); if (e.b.ctl) free(e.L - e.Tb - 5.4 - SOLID, e.L - e.Tb - 5.4, false);

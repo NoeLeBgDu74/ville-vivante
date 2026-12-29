@@ -47,7 +47,8 @@ export function services(scene, fleet) {
   const flash = (R, mat, t, on, id = 0) => { const b = (t * 2.1 + id * .37) % 1, s = b < .5 ? 0 : 1, f = on && b * 2 % 1 * 3 % 1 < .62; R.L.forEach((m, i) => { m.material.emissiveIntensity = on ? (f && i === s ? 4.5 : .2) : .12; }); if (f) { v3.set(R.at[0] + (s ? 1 : -1) * R.w * .27, R.at[1], R.at[2]).applyMatrix4(mat); fleet.lamp(v3, null, .3, 1.35, R.hex); } };
 
   // hauteur vraie du toit sous la rampe, à la profondeur z (l'antenne, à l'arrière, ne compte pas)
-  const roofAt = (hi, z) => { let y = 0; for (const { geo: G } of hi.parts) { const p = G.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < .5 && Math.abs(p.getZ(i) - z) < .22) y = Math.max(y, p.getY(i)); } return [0, y - .012, z]; };
+  const roofAt = (hi, z) => { let y = 0; for (const { geo: G } of hi.parts) { const p = G.attributes.position.array, I = G.index.array; for (const [X, Z] of [[0, z], [-.3, z], [.3, z], [0, z - .1], [0, z + .1]]) for (let i = 0; i < I.length; i += 3) { // rayon vertical sur les triangles : un toit peu détaillé n'a pas de sommet au milieu
+      const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ax = p[a] - X, bx = p[b] - X, cx = p[c] - X, az = p[a + 2] - Z, bz = p[b + 2] - Z, cz = p[c + 2] - Z, u = bx * cz - cx * bz, v = cx * az - ax * cz, w = ax * bz - bx * az, t = u + v + w; if (Math.abs(t) < 1e-9 || u / t < 0 || v / t < 0 || w / t < 0) continue; y = Math.max(y, (u * p[a + 1] + v * p[b + 1] + w * p[c + 1]) / t); } } return [0, (y || hi.height) - .012, z]; };
   // ---------- police ----------
   const police = () => {
     const f = F[kP], g = new THREE.Group(), m = mats(f), sides = [];

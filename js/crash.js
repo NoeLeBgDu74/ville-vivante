@@ -25,7 +25,7 @@ export class Crash {
   say(k, from) { const T = this.eye(); if (T && dist(T, from) < 40) this.h.say?.('« ' + pick(PH[k], this.R) + ' »', from); }
 
   step(dt) {
-    this.cool -= dt; this.leaving(dt); if (this.debt > 0 && this.tr.t - (this.dT || 0) > 2) { this.dT = this.tr.t; const k = Math.floor(this.R() * this.tr.specs.length); if (!this.tr.specs[k].moto && this.tr.spawn(this.tr.cars.length, k, this.eye())) this.debt--; }
+    this.cool -= dt; this.leaving(dt); if (this.debt > 0 && this.tr.t - (this.dT || 0) > 2) { this.dT = this.tr.t; const k = Math.floor(this.R() * this.tr.specs.length); if (this.tr.specs[k].w && !this.tr.specs[k].moto && this.tr.spawn(this.tr.cars.length, k, this.eye())) this.debt--; }
     for (const p of this.men) this.walk(p, dt);
     const I = this.I; if (!I) { if (this.cool <= 0 && (this.scanT -= dt) <= 0) { this.scanT = .5; this.scan(); } return; }
     I.t += dt; I.life += dt; try { this[I.st](I, dt); } catch (e) { this.err = e; this.finish(I, true); }
