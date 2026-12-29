@@ -7,17 +7,17 @@ import { prepareModel } from './modelPrep.js';
 const PAL = [0xb9bcc0, 0x8a9096, 0x1b1d20, 0xe9e9e6, 0x7a1418, 0x1d3a63, 0x27543f, 0x5b7fa6, 0xc9b98f, 0x3f4247];
 // paint : matériaux de carrosserie (teintés par véhicule) ; colors : null = couleur d'origine conservée
 export const MODELS = [
-  { id: 'peugeot-206', name: 'Peugeot 206', length: 3.83, wheelR: .30, paint: /^body__|NO_BUMPERS|Boot/, colors: PAL, w: 3 },
-  { id: 'peugeot-306', name: 'Peugeot 306 Maxi', length: 4.03, wheelR: .32, drop: /^Material$/, colors: [0xffffff], w: 2 },
-  { id: 'renault-twingo', name: 'Renault Twingo', length: 3.43, wheelR: .28, flip: true, paint: /^object_1[57]$/, colors: [0x2a3f9e, 0x1f7a4d, 0xc9a21c, 0x8f1f2c, 0x6b3a86, 0x2f8f9a], w: 2 },
-  { id: 'renault-megane', name: 'Renault Mégane', length: 4.5, wheelR: .32, paint: /^Body$/, colors: PAL, w: 2 },
-  { id: 'renault-scenic', name: 'Renault Scénic', length: 4.26, wheelR: .32, colors: [0xffffff], w: 2 },
-  { id: 'citroen-xsara', name: 'Citroën Xsara Picasso', length: 4.28, wheelR: .31, paint: /material_0/, colors: PAL, w: 2 },
-  { id: 'fiat-uno', name: 'Fiat Uno Turbo', length: 3.69, wheelR: .28, paint: /^paint$/, colors: PAL, w: 1.5 },
-  { id: 'kia-soul', name: 'Kia Soul', length: 4.2, wheelR: .32, colors: [0xffffff], w: 1 },
-  { id: 'toyota-corolla', name: 'Toyota Corolla', length: 4.0, wheelR: .29, paint: /^body$/, colors: PAL, w: 1 },
-  { id: 'vw-transporter', name: 'VW Combi T1', length: 4.28, wheelR: .33, paint: /Blue_Car_Paint/, colors: [0x2f6d8c, 0xa33a28, 0x4d7a55, 0xc98d2b], w: .7 },
-  { id: 'mercedes-sprinter', name: 'Mercedes Sprinter', length: 5.6, wheelR: .35, drop: /Color_A13/, paint: /^Color_A01_1$/, colors: [0xf0f0ec, 0xf0f0ec, 0xc9ccd0, 0xd9a514, 0x23415f], w: 1, mat: { 'Glass|^Material': 0x0c1114, 'Color_A11|Color_B02': 0x17181a, 'Color_A10': 0x3a3d41, 'Color_A25|Color_A01$|Color_A07': 0x8d939a, 'Color_A2': 0x8a0a08 } },
+  { id: 'peugeot-206', hp: 75, kg: 950, name: 'Peugeot 206', length: 3.83, wheelR: .30, paint: /^body__|NO_BUMPERS|Boot/, colors: PAL, w: 3 },
+  { id: 'peugeot-306', hp: 280, kg: 960, name: 'Peugeot 306 Maxi', length: 4.03, wheelR: .32, drop: /^Material$/, colors: [0xffffff], w: 2 },
+  { id: 'renault-twingo', hp: 60, kg: 820, name: 'Renault Twingo', length: 3.43, wheelR: .28, flip: true, paint: /^object_1[57]$/, colors: [0x2a3f9e, 0x1f7a4d, 0xc9a21c, 0x8f1f2c, 0x6b3a86, 0x2f8f9a], w: 2 },
+  { id: 'renault-megane', hp: 110, kg: 1240, name: 'Renault Mégane', length: 4.5, wheelR: .32, paint: /^Body$/, colors: PAL, w: 2 },
+  { id: 'renault-scenic', hp: 105, kg: 1350, name: 'Renault Scénic', length: 4.26, wheelR: .32, colors: [0xffffff], w: 2 },
+  { id: 'citroen-xsara', hp: 110, kg: 1280, name: 'Citroën Xsara Picasso', length: 4.28, wheelR: .31, paint: /material_0/, colors: PAL, w: 2 },
+  { id: 'fiat-uno', hp: 116, kg: 845, name: 'Fiat Uno Turbo', length: 3.69, wheelR: .28, paint: /^paint$/, colors: PAL, w: 1.5 },
+  { id: 'kia-soul', hp: 140, kg: 1350, name: 'Kia Soul', length: 4.2, wheelR: .32, colors: [0xffffff], w: 1 },
+  { id: 'toyota-corolla', hp: 75, kg: 900, name: 'Toyota Corolla', length: 4.0, wheelR: .29, paint: /^body$/, colors: PAL, w: 1 },
+  { id: 'vw-transporter', hp: 50, kg: 1050, name: 'VW Combi T1', length: 4.28, wheelR: .33, paint: /Blue_Car_Paint/, colors: [0x2f6d8c, 0xa33a28, 0x4d7a55, 0xc98d2b], w: .7 },
+  { id: 'mercedes-sprinter', hp: 150, kg: 2200, name: 'Mercedes Sprinter', length: 5.6, wheelR: .35, drop: /Color_A13/, paint: /^Color_A01_1$/, colors: [0xf0f0ec, 0xf0f0ec, 0xc9ccd0, 0xd9a514, 0x23415f], w: 1, mat: { 'Glass|^Material': 0x0c1114, 'Color_A11|Color_B02': 0x17181a, 'Color_A10': 0x3a3d41, 'Color_A25|Color_A01$|Color_A07': 0x8d939a, 'Color_A2': 0x8a0a08 } },
 ];
 export const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 

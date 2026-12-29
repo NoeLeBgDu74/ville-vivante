@@ -236,3 +236,10 @@ export function route(from, to) {
   while (Q.size) { let b = null; for (const n of Q) if (D.has(n) && (!b || D.get(n) < D.get(b))) b = n; if (!b || b === to) break; Q.delete(b); for (const a of b.arms) { const m = a.e.a === b ? a.e.b : a.e.a, d = D.get(b) + a.e.L; if (!D.has(m) || d < D.get(m)) { D.set(m, d); P.set(m, b); } } }
   const r = [to]; while (P.has(r[0])) r.unshift(P.get(r[0])); return r;
 }
+
+// distance de chaque carrefour jusqu'à une rue (pour le pilote automatique)
+export function distTo(e) {
+  const D = new Map([[e.a, 0], [e.b, 0]]), Q = new Set(nodes);
+  while (Q.size) { let b = null; for (const n of Q) if (D.has(n) && (!b || D.get(n) < D.get(b))) b = n; if (!b) break; Q.delete(b); for (const a of b.arms) { const m = a.e.a === b ? a.e.b : a.e.a, d = D.get(b) + a.e.L; if (!D.has(m) || d < D.get(m)) D.set(m, d); } }
+  return D;
+}

@@ -38,7 +38,7 @@ export class Traffic {
   }
   leave(c) { const e = c.seg?.kind === 'lane' ? c.seg.e : null; if (e) for (const z of e.zones) if (z.users.delete(c) && !z.users.size) z.dir = null; if (c.res) { c.res.n.reserved.delete(c); c.res = null; } if (c.zone) { c.zone.users.delete(c); c.zone = null; } if (c.pastRes) { c.pastRes.n.reserved.delete(c); c.pastRes = null; } }
   choose(c) { // itinéraire : deux liaisons d'avance, moins de demi-tours et de rues encombrées
-    const pick = l => { let b = null, m = -1; for (const q of l.conns) { const w = this.R() * (q.turn === 0 ? 1.5 : 1) / (1 + (q.to.cars.length || 0) * .16); if (w > m) { m = w; b = q; } } return b; };
+    const go = c.goal, pick = l => { if (go) { let b = null, m = 1e9; for (const q of l.conns) { const w = q.to.e === go.e ? 0 : q.to.e.L + (go.D.get(q.to.to) ?? 1e6); if (w < m) { m = w; b = q; } } if (b) return b; } let b = null, m = -1; for (const q of l.conns) { const w = this.R() * (q.turn === 0 ? 1.5 : 1) / (1 + (q.to.cars.length || 0) * .16); if (w > m) { m = w; b = q; } } return b; };
     if (!c.next) c.next = pick(c.seg.kind === 'lane' ? c.seg : c.seg.to); c.next2 = pick(c.next.to);
   }
   // position latérale voulue sur la voie (contournements compris)
@@ -181,6 +181,7 @@ export class Traffic {
         else { stopAt(ds, r); blocked = r; if (v < .5 && first) { c.waitT += dt; if (c.waitT > 11 && r !== 'feu rouge' && r !== 'file' && !c.next.n.starve) c.next.n.starve = c; } }
       }
     }
+    if (l && c.goal && c.goal.e === l.e) { const g = M.edgeToLane(l, c.goal.s) - c.s + c.wb / 2; if (g > -4 && g < 60) stopAt(Math.max(.1, g), 'tu es arrivé'); }
     // zones de contournement
     if (l) for (const z of l.e.zones) {
       const mine = z.l === l; if (z.src === c) continue;
@@ -257,6 +258,7 @@ export class Traffic {
   removeLast(c) { const i = this.cars.indexOf(c); if (i < 0) return; this.leave(c); if (c.next?.n?.starve === c) c.next.n.starve = null; this.cars.splice(i, 1); this.cars.forEach((q, j) => q.id = j); if (this.siren === c) this.siren = null; }
   // le pilote automatique reprend ta voiture là où elle est
   adopt(p, k, l, s) { let c; for (let g = 0; g < 200 && !c; g++) if (this.spawn(this.cars.length, k)) c = this.cars[this.cars.length - 1]; if (!c) return null; c.self = true; c.calm = 1; c.mood = .4; c.seg = l; c.s = s; c.v = Math.max(0, p.vf); c.next = null; this.choose(c); c.dx = c.ux = p.ux; c.dz = c.uz = p.uz; c.x = p.x; c.z = p.z; const h = c.wb / 2; c.fx = p.x + p.ux * h; c.fz = p.z + p.uz * h; c.rx = p.x - p.ux * h; c.rz = p.z - p.uz * h; this.rejoin(c); if (Math.hypot(c.sx, c.sz) > 3.2) { c.sx = c.sz = undefined; c.settle = false; this.place(c, true); } return c; }
+  setGoal(c, p) { if (!p) { c.goal = null; return; } const n = M.nearestEdge(p.x, p.z); c.goal = { e: n.e, s: n.s, D: M.distTo(n.e) }; if (!c.res && c.seg.kind === 'lane') c.next = null; this.choose(c); }
   // choc reçu (vitesse en m/s, rotation)
   hit(c, vx, vz, w) { c.hitV = c.v; c.push = { vx, vz, w }; c.dazed = 4 + c.mood * 4; c.v = 0; c.horn = .5; this.contacts++; }
   rejoin(c) { // après un choc : retrouve le point du trajet le plus proche
