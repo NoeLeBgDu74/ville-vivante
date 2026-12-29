@@ -1,4 +1,4 @@
-# QUARTIER LIBRE
+# DORIFUTO
 
 Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque conducteur et chaque piéton connaît la carte** et évite les obstacles, les autres et toi.
 
@@ -52,3 +52,8 @@ Liens d'origine dans les métadonnées `asset.extras` de chaque GLB. Son moteur 
 - [Suzuki GSXR 750](https://sketchfab.com/3d-models/suzuki-gsxr-750-3e05cd872ef0458ca3d6b0770bb03622) par Silyboy
 - [suzuki gsx 750 Bike 3D model](https://sketchfab.com/3d-models/suzuki-gsx-750-bike-3d-model-23a81cec59b24849bcc96027fd2871a7) par nouter2077
 - [(FREE) Honda CRF 450](https://sketchfab.com/3d-models/free-honda-crf-450-c80f0e732e844580af412958c9d67315) par Jacobdesigns (phare, feu et clignotants ajoutés)
+
+## Voitures de sport du trafic (CC BY 4.0, allégées)
+- [2017 Mclaren 720s](https://sketchfab.com/3d-models/f7bece69400f4640a4a3be746b44998b) par _shobh19
+- [Lamborghini Aventador SVJ SDC (FREE)](https://sketchfab.com/3d-models/none-784e4656aca649cca55d6b18740a19b2) par SDC PERFORMANCE
+- [Porsche 911 GT3](https://sketchfab.com/3d-models/none-78d5c47ab2554c2592b7e499179a0792) par ChevroletSS

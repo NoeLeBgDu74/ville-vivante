@@ -19,6 +19,9 @@ export const MODELS = [
   { id: 'toyota-corolla', hp: 75, kg: 900, name: 'Toyota Corolla', length: 4.0, wheelR: .29, paint: /^body$/, colors: PAL, w: 1 },
   { id: 'vw-transporter', hp: 50, kg: 1050, name: 'VW Combi T1', length: 4.28, wheelR: .33, paint: /Blue_Car_Paint/, colors: [0x2f6d8c, 0xa33a28, 0x4d7a55, 0xc98d2b], w: .7 },
   { id: 'mercedes-sprinter', hp: 150, kg: 2200, name: 'Mercedes Sprinter', length: 5.6, wheelR: .35, drop: /Color_A13/, paint: /^Color_A01_1$/, colors: [0xf0f0ec, 0xf0f0ec, 0xc9ccd0, 0xd9a514, 0x23415f], w: 1, mat: { 'Glass|^Material': 0x0c1114, 'Color_A11|Color_B02': 0x17181a, 'Color_A10': 0x3a3d41, 'Color_A25|Color_A01$|Color_A07': 0x8d939a, 'Color_A2': 0x8a0a08 } },
+  { id: 'mclaren-720s', hp: 720, kg: 1420, name: 'McLaren 720S', flip: true, length: 4.54, wheelR: .34, colors: [0xffffff], w: .4, sport: true, eng: 'v8' },
+  { id: 'lamborghini-aventador-svj', hp: 770, kg: 1525, name: 'Lamborghini Aventador SVJ', length: 4.94, wheelR: .35, paint: /CARROSSERIE|Material.004/, colors: [0x6fae1a, 0xe8b800, 0xd9d9d6, 0x14161a, 0x3b1d8f], w: .35, sport: true, eng: 'v12' },
+  { id: 'porsche-911-gt3', hp: 510, kg: 1435, name: 'Porsche 911 GT3', length: 4.57, wheelR: .34, paint: /EXT_Carpaint/, colors: [0xc9c9c6, 0xd61f1f, 0x1c5fb8, 0xf2c200, 0x111316], w: .5, sport: true, eng: 'flat6' },
 ];
 export const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 

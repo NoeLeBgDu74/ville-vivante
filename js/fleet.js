@@ -29,7 +29,7 @@ export async function loadFleet(scene, onStep) {
   for (const h of M.hazards) if (h.kind === 'livraison' || h.kind === 'panne') stat.push({ x: h.x, z: h.z, ux: h.ux, uz: h.uz, k: h.kind === 'panne' ? 1 : van, col: .1, o: h, hazard: true, y: 0, X: h.x, Z: h.z, UX: h.ux, UZ: h.uz });
   // chaque voiture garée prend le vrai gabarit de son modèle
   for (const s of stat) { const f = F[s.k]; s.o.hx = Math.min(.95, f.hi.width / 2); s.o.hz = f.hi.length / 2; }
-  const specs = F.map(f => ({ name: f.s.name, length: f.hi.length, width: Math.min(1.95, f.hi.width - (/206|megane|scenic|306|xsara|uno|twingo/.test(f.s.id) ? .18 : 0)), wb: f.hi.wb, w: f.s.w, ...(f.s.moto && { moto: true, width: Math.max(.8, f.hi.width) }) }));
+  const specs = F.map(f => ({ name: f.s.name, length: f.hi.length, width: Math.min(1.95, f.hi.width - (/206|megane|scenic|306|xsara|uno|twingo/.test(f.s.id) ? .18 : 0)), wb: f.hi.wb, w: f.s.w, sport: !!f.s.sport, ...(f.s.moto && { moto: true, width: Math.max(.8, f.hi.width) }) }));
   const put = (f, c, d2, near) => {
     const hi = d2 < near * near && f.H[0].im.count < HI; e.set(c.pitch || 0, Math.atan2(c.UX, c.UZ), c.roll || 0); q.setFromEuler(e); p.set(c.X - c.UX * f.hi.zc, c.y || 0, c.Z - c.UZ * f.hi.zc); if (f.s.moto) motoMatrix(m4, c.X, c.y || 0, c.Z, Math.atan2(c.UX, c.UZ), c.lean || 0, c.wh || 0, f.s._ax); else m4.compose(p, q, one); const cr = f.s.moto && c2.set(DC[Math.floor(c.col * 53 % 1 * DC.length)]); col.set(f.s.colors[Math.floor((c.col * 97.3 % 1) * f.s.colors.length)]);
     for (const a of hi ? f.H : f.L) { if (a.rider && (c.parked || c.empty)) continue; const i = a.im.count; if (i >= (hi ? HI : LO)) return; a.im.setMatrixAt(i, m4); if (a.tint) a.im.setColorAt(i, a.tint === 2 ? cr : col); a.im.count++; }

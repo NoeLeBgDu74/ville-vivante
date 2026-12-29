@@ -13,6 +13,9 @@ export const LAMPS = {
   'toyota-corolla': { h: [.49, .56], f: [.62, .56], t: [.47, .65], b: [.62, .65] },
   'vw-transporter': { h: [.53, .79], f: [.61, .97], t: [.56, .68], b: [.56, .68] },
   'mercedes-sprinter': { h: [.70, .83], f: [.80, .92], t: [.86, .85], b: [.86, 1.18] },
+  'mclaren-720s': { h: [.70, .55], f: [.62, .51], t: [.66, .70], b: [.75, .71] },
+  'lamborghini-aventador-svj': { h: [.70, .55], f: [.62, .52], t: [.66, .83], b: [.50, .84] },
+  'porsche-911-gt3': { h: [.70, .71], f: [.69, .47], t: [.62, .74], b: [.74, .74] },
 };
 // profondeur de la carrosserie en (x, y), vue de face (dir = 1) ou de dos (-1)
 export function depthAt(parts, x, y, dir) {
