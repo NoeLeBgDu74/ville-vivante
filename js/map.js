@@ -206,6 +206,11 @@ for (const l of laneList) {
   const s = l.len * (.42 + R() * .1), o = lanePt(l, s, dim[2], {}), h = box(o.x, o.z, dim[0], dim[1], l.ux, l.uz, { kind, lane: l, s, lat: dim[2], hazard: true });
   addObs(h); hazards.push(h); l.e.obstacles.push(h);
 }
+// ---------- clôtures des jardins : haie, muret ou piquets, avec un passage devant la porte ----------
+export const fences = [], paths = [];
+for (const b of buildings) { if (b.central) continue; const gap = Math.abs(edgeLocal(b.e, b.x, b.z).lat) - b.hx - b.e.wo; if (gap < 1.3) continue;
+  const nw = Math.max(2, Math.floor(b.w / 2.7)), c = -b.hz + b.w / nw * (Math.floor(nw / 2) + .5), a = b.hx + gap - .3, st = Math.floor(b.tone * 97) % 4; b.doorC = c; paths.push({ b, a: b.hx, z: b.hx + gap, c });
+  if (st === 3) continue; for (const [s0, s1] of [[-b.hz - .5, c - .8], [c + .8, b.hz + .5]]) { if (s1 - s0 < .8) continue; const m = (s0 + s1) / 2, x = b.x + b.nx * a + b.ux * m, z = b.z + b.nz * a + b.uz * m, o = box(x, z, .17, (s1 - s0) / 2, b.ux, b.uz, { kind: 'clôture', st, tone: b.tone }); if ([-1, 0, 1].some(k => roadDist(x + b.ux * k * o.hz, z + b.uz * k * o.hz) < .08) || near(x, z, o.r + 1).some(q => q !== b && q.kind !== 'clôture' && boxHit(o, q.round ? { ...q, hx: q.round, hz: q.round, ux: 1, uz: 0 } : q))) continue; addObs(o); fences.push(o); } }
 // ---------- radars automatiques ----------
 export const radars = [];
 for (const e of [...edges].filter(e => e.limit > 10 && !e.obstacles.length).sort((a, b) => b.L - a.L)) { if (radars.length >= 5) break; if (radars.some(r => Math.hypot(r.x - (e.a.x + e.b.x) / 2, r.z - (e.a.z + e.b.z) / 2) < 190)) continue; for (let s = e.L * .5; s < e.L * .75; s += 1.7) { const sd = e.id % 2 ? 1 : -1, p = edgePt(e, s, sd * (HALF + (e.park ? PARK : 0) + .75)); if (near(p.x, p.z, 1.5).some(o => inBox(p.x, p.z, o, 1.1))) continue; const o = box(p.x, p.z, .26, .26, e.ux, e.uz, { kind: 'radar', e, s }); addObs(o); radars.push(o); break; } }

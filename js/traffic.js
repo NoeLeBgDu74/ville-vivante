@@ -147,7 +147,7 @@ export class Traffic {
     const l = c.seg, opp = l.opp, a = M.edgeToLane(opp, z.e0), b = M.edgeToLane(opp, z.e1), o0 = Math.min(a, b), o1 = Math.max(a, b);
     if (z.l !== l) return !z.users.size || z.dir === l;
     const T = (z.s1 + OUT + c.wb - c.s) / Math.max(4.5, c.v * .7 + 2), polite = z.wait > 9;
-    const dang = (s, v, hz) => { const d = o0 - (s + hz); return s - hz * 2 < o1 && (d < 0 || (z.prio === 'm' ? d < v * v / 5 + .4 : polite ? d < v * v / 5 + 5 : d < v * T + 5)); };
+    const dang = (s, v, hz) => { const d = o0 - (s + hz); return s - hz * 2 < o1 && (z.prio === 'm' ? d < v * v / 5 - 1.2 : d < 0 || (polite ? d < v * v / 5 + 5 : d < v * T + 5)); };
     for (const q of opp.cars) if (dang(q.s, q.v, q.oh)) return false;
     for (const e of l.to.reserved) if (e.res && e.res.to === opp && !polite && o0 < 30) return false;
     // autres zones qui chevauchent (obstacles des deux côtés)
@@ -164,8 +164,9 @@ export class Traffic {
     if (n.light && !c.siren && c.yieldS !== 2) { const L = M.lightState(n, c.seg.axis, this.t); if (L.c === 'r') return 'feu rouge'; if (L.c === 'a' && c.v * c.v / (2 * 3.2) < dist) return 'feu orange'; }
     for (const o of n.reserved) { const r = o.res || o.pastRes; if (o !== c && r && r !== conn && conn.conflicts.has(r)) return 'croise'; }
     // place pour dégager le carrefour
-    let need = c.sp.length + 3.2; for (const o of n.reserved) if (o !== c && o.res && o.res.to === conn.to) need += o.sp.length + 2.6;
-    const tail = conn.to.cars[0]; if (tail && tail.s - tail.wb - tail.oh < need && tail.v < 4) return 'sortie bouchée';
+    let need = c.sp.length + 3.2, lim = 1e9; const q0 = conn.to.cars; for (let i = q0.length - 1; i >= 0; i--) { const o = q0[i]; lim = Math.min(o.s + o.oh + o.v * o.v / 5, lim - 2) - o.sp.length; } // où la file va s'arrêter
+    for (const o of n.reserved) if (o !== c && o.res && o.res.to === conn.to) need += o.sp.length + 2.6;
+    if (lim < need - .8) return 'sortie bouchée';
     for (const z of conn.to.e.zones) if (z.users.size && z.dir !== conn.to) { const s0 = Math.min(M.edgeToLane(conn.to, z.e0), M.edgeToLane(conn.to, z.e1)); if (s0 < need + 2) return 'alternat'; }
     const p = this.player;
     if (p) { const q = M.edgeLocal(conn.to.e, p.x, p.z), s = M.edgeToLane(conn.to, q.s), lat = conn.to.fwd ? q.lat : -q.lat; if (s > -2 && s - p.hz < need && lat > -.6 && lat < HALF + .5 && p.speed < 3) return 'sortie bouchée'; }
@@ -221,7 +222,7 @@ export class Traffic {
       const mine = z.l === l; if (z.src === c) continue;
       const q = M.edgeToLane(l, l.fwd ? z.e0 : z.e1), qe = M.edgeToLane(l, l.fwd ? z.e1 : z.e0); // entrée / sortie dans mon sens
       if (c.s - c.wb - c.oh > (mine ? z.s1 + c.wb + 3 : qe) || c.s > qe + 6) { if (z.users.delete(c)) { if (!z.users.size) z.dir = null; } continue; }
-      const dist = q - c.s - c.oh; if (dist > v * v / (2 * B_COMF) + 14 || z.users.has(c)) continue;
+      const dist = q - c.s - c.oh; if (dist > 1 && z.users.has(c) && l.cars.some(o => o !== c && o.s > c.s && o.s < q + 3 && !z.users.has(o))) { z.users.delete(c); if (!z.users.size) z.dir = null; c.passes = c.passes.filter(p => p.z !== z); } if (dist > v * v / (2 * B_COMF) + 14 || z.users.has(c)) continue;
       if (mine && !c.passes.some(p => p.z === z)) {
         if (c.s > z.s0 - 5 && !c.dodge) { continue; }                                                  // déjà au contact : on attend derrière
       }
@@ -231,7 +232,8 @@ export class Traffic {
         if (mine) z.wait = 0; else z.wo = 0; if (z.prio === (mine ? 'm' : 'o')) z.prio = null;
         if (mine) { z.users.add(c); z.dir = l; if (!c.passes.some(p => p.z === z)) c.passes.push({ l, s0: z.s0, s1: z.s1, lat: z.lat, z }); why = 'contourne'; }
         else if (dist < 3 || v > 1) { z.users.add(c); z.dir = l; }
-      } else { stopAt(Math.max(dist, z.users.size || mine ? dist : 99), mine ? 'attend pour doubler' : 'laisse passer'); if (v < .6 && front) { if (mine) z.wait += dt; else z.wo = (z.wo || 0) + dt; if (z.prio && this.t - z.pt > .6) z.prio = null; if (!z.prio) z.prio = z.wait > 10 ? 'm' : z.wo > 16 ? 'o' : null; if (z.prio === (mine ? 'm' : 'o') || !z.pt) z.pt = this.t; } blocked = 'alternat'; }
+      } else if (!mine && dist < -1.2) { if (!z.users.size || z.dir === l) { z.users.add(c); z.dir = l; } } // déjà dedans : je me déclare et je dégage
+      else { stopAt(dist, mine ? 'attend pour doubler' : 'laisse passer'); if (v < .6 && front) { if (mine) z.wait += dt; else z.wo = (z.wo || 0) + dt; if (z.prio && this.t - z.pt > .6) z.prio = null; if (!z.prio) z.prio = z.wait > 10 ? 'm' : z.wo > 16 ? 'o' : null; if (z.prio === (mine ? 'm' : 'o') || !z.pt) z.pt = this.t; } blocked = 'alternat'; }
     }
     c.passes = c.passes.filter(p => p.l === c.seg && c.s < p.s1 + c.wb + 2 + OUT);
     // --- vision : balaye le couloir que la voiture va réellement occuper ---

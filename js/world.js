@@ -140,6 +140,13 @@ export function buildWorld(scene, { quality = 1 } = {}) {
     else if (o.kind === 'bac') { B(0, .28, 0, .26, .28, .8, [.55, .5, .45]); }
     else if (o.kind === 'terrasse') { B(0, .72, 0, .34, .02, .34, [.75, .73, .68]); B(0, .36, 0, .04, .36, .04, dk); for (const c of [-.55, .55]) { B(0, .44, c, .2, .02, .2, [.6, .18, .12]); B(0, .22, c, .16, .22, .16, dk); B(0, .68, c * 1.35, .2, .22, .02, [.6, .18, .12]); } } }
   scatter(scene, leafGeo(22, .5, .6), leafM, M.props.filter(o => o.kind === 'bac').flatMap(o => [-.4, .4].map(c => ({ x: o.x + o.ux * c, z: o.z + o.uz * c, y: .85 })))); 
+  { // jardins
+    const hedge = new Geo(std({ map: tex('leafy_grass_diff'), color: 0x7f9a62, roughness: 1 }), { cast: true }), low = new Geo(std({ map: tex('white_plaster_02_diff'), roughness: .9 }), { cast: true }), tuft = [];
+    for (const o of M.fences) { if (o.st === 0) { hedge.box(o.x, .5, o.z, .22, .5, o.hz, o.ux, o.uz, [.62, .8, .5], .9); for (let s = -o.hz + .2; s < o.hz; s += .62) tuft.push({ x: o.x + o.ux * s, z: o.z + o.uz * s, y: .82, yaw: s * 9, s: .9 + (s * 13 % 1) * .2, col: 0x93a877 }); }
+      else if (o.st === 1) { low.box(o.x, .4, o.z, .12, .42, o.hz, o.ux, o.uz, [.8, .77, .7], .4); low.box(o.x, .86, o.z, .17, .04, o.hz + .03, o.ux, o.uz, [.62, .6, .56], .4); }
+      else { const w = o.tone > .5 ? [.86, .85, .8] : [.42, .3, .2]; for (const y of [.35, .75]) metal.box(o.x, y, o.z, .02, .035, o.hz, o.ux, o.uz, w); for (let s = -o.hz + .06; s < o.hz; s += .27) metal.box(o.x - o.uz * .03 + o.ux * s, .5, o.z + o.ux * .03 + o.uz * s, .012, .5, .05, o.ux, o.uz, w); } }
+    for (const p of M.paths) { const b = p.b, P = (a, c) => [b.x + b.nx * a + b.ux * c, b.z + b.nz * a + b.uz * c]; pave.flat([P(p.a, p.c - .6), P(p.z + .05, p.c - .6), P(p.z + .05, p.c + .6), P(p.a, p.c + .6)], .012, .3); }
+    hedge.build(scene); low.build(scene); scatter(scene, leafGeo(9, .4, .75), leafM, tuft, { cell: 90 }); }
   for (const p of M.parks) { for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10; metal.box(p.x + Math.cos(a) * 2.9, .28, p.z + Math.sin(a) * 2.9, .18, .32, .48, -Math.sin(a), Math.cos(a), [.72, .68, .6]); } metal.box(p.x, .8, p.z, .35, .8, .35, 1, 0, [.7, .66, .58]); const w = new THREE.Mesh(new THREE.CircleGeometry(2.8, 32), mk({ color: 0x3f7d8c, roughness: .05, metalness: .4 })); w.rotation.x = -Math.PI / 2; w.position.set(p.x, .4, p.z); scene.add(w); const c = new THREE.Mesh(new THREE.RingGeometry(3, 11, 40), mk({ color: 0x86775a, roughness: 1 })); c.rotation.x = -Math.PI / 2; c.position.set(p.x, -.01, p.z); c.receiveShadow = true; scene.add(c); }
   // ---- obstacles sur la chaussée ----
   const OR = hex(0xe8540c), WH = [.93, .93, .9], RE = hex(0xc21a14);
