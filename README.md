@@ -6,6 +6,7 @@ Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque
 
 ![Une camionnette contourne un canapé posé par le joueur](docs/vision-pnj.jpg)
 ![Le centre-ville la nuit](docs/nuit.jpg)
+![Vue intérieure : compteur, GPS et rétroviseur en direct](docs/interieur.jpg)
 
 ## Comment les PNJ réfléchissent
 - Touche **X** : pose un obstacle sur la route ; tout le monde l'apprend aussitôt et le contourne chacun son tour.
@@ -16,6 +17,9 @@ Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque
 - Parking : des voitures se garent (clignotant, manœuvre, le conducteur descend) et d'autres quittent leur place.
 - Ambulance avec sirène : le trafic se range et lui laisse le carrefour.
 - Touche **V** en jeu : affiche le trajet prévu et la raison de chaque geste.
+
+## Vue intérieure
+Dans la M4, le compteur, le GPS et le rétroviseur fonctionnent vraiment.
 
 ## Commandes
 ZQSD / flèches conduire · Espace frein à main · C caméra · souris regarder · B regarder derrière · V vision des PNJ · M plan et GPS · O pilote automatique (suit le GPS s'il y a une destination) · T mode taxi · G changer de voiture (12 modèles) · N heure · P pluie · X poser un obstacle (ou le ramasser) · F suivre un habitant · A / E clignotants · H klaxon · K couleur · R remettre sur la route · Échap pause. Manette et tactile pris en charge.
