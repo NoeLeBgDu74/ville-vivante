@@ -1,3 +1,4 @@
+import { net } from './net.js';
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import * as M from './map.js';
@@ -20,7 +21,8 @@ const ren = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: quality > 0, p
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .1, 1700); scene.fog = new THREE.Fog(0xbfd0da, 140, 900);
 const sun = new THREE.DirectionalLight(0xffffff, 3), S = [1024, 2048, 3072][quality]; sun.castShadow = true; sun.shadow.mapSize.set(S, S); const sc = sun.shadow.camera, SR = quality ? 62 : 45; sc.left = sc.bottom = -SR; sc.right = sc.top = SR; sc.near = 20; sc.far = 330; sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; scene.add(sun, sun.target); const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x6b6350, .35); scene.add(hemi);
 const resize = () => { ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
-const prog = (f, s) => { $('#bar i').style.width = f * 100 + '%'; $('#load').textContent = s; };
+let pf = 0, ps = ''; const prog = (f, s) => { pf = f; ps = s; const d = Math.min(1, net.bytes / net.total); $('#bar i').style.width = (f >= 1 ? 100 : d * 72 + f * 28) + '%'; $('#load').textContent = f < 1 ? s + (d < .99 ? '  ' + (net.bytes / 1e6).toFixed(1).replace('.', ',') + ' Mo sur ' + Math.round(net.total / 1e6) : '') + (net.retries ? ' (connexion lente, je relance)' : '') : s; };
+net.on = () => { if (pf < 1) prog(pf, ps); }; net.fail = () => { if (pf < 1) { net.on = null; $('#load').innerHTML = 'La connexion a coupé. <a href="" style="color:inherit">Recharger la page</a>'; } };
 // ---------- ambiances ----------
 const TIMES = [{ n: 'Après-midi', f: 'noon', sun: 0xfff1dc, i: 4.4, dir: [.52, .72, .38], env: 1.35, fog: 0xc9d8e2, exp: 1.12, night: 0, cl: 0xf4f8ff, bg: 1.35 }, { n: 'Coucher de soleil', f: 'sunset', sun: 0xffb06a, i: 3, dir: [-.8, .3, .42], env: .62, fog: 0xcfa98c, exp: 1, bg: .85, night: .45, cl: 0xffc7a0 }, { n: 'Nuit', f: 'night', sun: 0x8fa8d8, i: .22, dir: [.4, .8, -.4], env: .15, fog: 0x0d1320, exp: 1.25, night: 1, cl: 0x0a0e16, bg: .1 }];
 const pm = new THREE.PMREMGenerator(ren), hdr = new RGBELoader(); let time = 0, T0 = TIMES[0], rain = 0, rainT = 0, W;

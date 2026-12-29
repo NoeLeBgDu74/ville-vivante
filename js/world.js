@@ -1,9 +1,9 @@
 // DÉCOR : construit la ville à partir de la carte partagée (map.js)
+import { get } from './net.js';
 import * as THREE from 'three';
 import * as M from './map.js';
 const { HALF, PARK, KERB, LANE } = M;
-const tl = new THREE.TextureLoader();
-function tex(n, rep = 1, srgb = true) { const t = tl.load('assets/tex/' + n + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
+function tex(n, rep = 1, srgb = true) { const t = new THREE.Texture(); get('assets/tex/' + n + '.webp').then(b => { const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; URL.revokeObjectURL(im.src); }; im.src = URL.createObjectURL(b); }).catch(() => {}); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
 export function canvasTex(w, h, f, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 
 // --- constructeur de géométrie fusionnée par cellule de 130 m ---
