@@ -44,7 +44,7 @@ export async function loadPeople(scene, cap = 60) {
   return { n: M.length, update(list, cam, y, far = 170) {
     for (const m of M) m.im.count = 0;
     for (const o of list) { const dx = o.x - cam.x, dz = o.z - cam.z; if (dx * dx + dz * dz > far * far) continue; const m = M[o.m], i = m.im.count; if (i >= cap) continue; m.im.count++;
-      e.set(0, o.yaw, 0); q.setFromEuler(e); const g = y(o.x, o.z); o.gy = o.gy === undefined ? g : o.gy + (g - o.gy) * .25; m.im.setMatrixAt(i, mt.compose(p.set(o.x, o.gy, o.z), q, s.setScalar(o.h)));
+      e.set(0, o.yaw, 0); q.setFromEuler(e); const g = y(o.x, o.z); o.gy = o.gy === undefined ? g : o.gy + (g - o.gy) * .25; m.im.setMatrixAt(i, mt.compose(p.set(o.X ?? o.x, o.gy, o.Z ?? o.z), q, s.setScalar(o.h)));
       const a = o.anim; let f = a === 0 ? (o.t * 5 + o.id) % 8 : a === 1 ? (o.phase / 1.45 * 16) % 16 : a === 2 ? (o.phase / 2.7 * 12) % 12 : Math.min(11, (o.t < 3.6 ? o.t * 14 : (4.5 - o.t) * 12)), n = NF[a], f0 = Math.max(0, Math.floor(f)); const f1 = a === 3 ? Math.min(11, f0 + 1) : (f0 + 1) % n; m.fr.setXYZ(i, OFF[a] + f0, OFF[a] + f1, f - f0);
       c.set(TOP[Math.floor(o.top * 11.99)]); m.ct.setXYZ(i, c.r, c.g, c.b); c.set(BOT[Math.floor(o.bot * 5.99)]); m.cb.setXYZ(i, c.r, c.g, c.b); }
     for (const m of M) { m.im.instanceMatrix.needsUpdate = m.fr.needsUpdate = m.ct.needsUpdate = m.cb.needsUpdate = true; }

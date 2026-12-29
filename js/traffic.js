@@ -33,7 +33,7 @@ export class Traffic {
     if (avoid && (avoid.x - tmp.x) ** 2 + (avoid.z - tmp.z) ** 2 < 110 * 110) return false;
     const c = this.cars[i] || { id: i }; this.cars[i] = c; this.leave(c);
     const hx = sp.width / 2, wb = sp.wb, oh = (sp.length - wb) / 2;
-    Object.assign(c, { k, sp, hx, hz: sp.length / 2, wb, oh, col: c.col ?? this.R(), seg: l, s, v: 0, a: 0, off: 0, next: null, next2: null, res: null, passes: [], zone: null, waitT: 0, stuckT: 0, stillT: 0, blinker: 0, hazard: false, steer: 0, roll: 0, horn: 0, mood: this.R(), calm: .88 + this.R() * .17, headway: .95 + this.R() * .5, push: null, dazed: 0, why: '', kind: 'npc', dx: l.ux, dz: l.uz, react: 0 });
+    Object.assign(c, { k, sp, hx, hz: sp.length / 2, wb, oh, col: c.col ?? this.R(), seg: l, s, v: 0, a: 0, off: 0, next: null, next2: null, res: null, passes: [], zone: null, waitT: 0, stuckT: 0, stillT: 0, blinker: 0, hazard: false, steer: 0, roll: 0, horn: 0, mood: this.R(), calm: .88 + this.R() * .17, headway: .95 + this.R() * .5, push: null, dazed: 0, sb: 0, siren: false, yieldS: 0, why: '', kind: 'npc', dx: l.ux, dz: l.uz, react: 0 });
     c.r = Math.hypot(c.hx, c.hz); this.choose(c); this.place(c, true); return true;
   }
   leave(c) { if (c.res) { c.res.n.reserved.delete(c); c.res = null; } if (c.zone) { c.zone.users.delete(c); c.zone = null; } if (c.pastRes) { c.pastRes.n.reserved.delete(c); c.pastRes = null; } }
@@ -44,6 +44,7 @@ export class Traffic {
   // position latérale voulue sur la voie (contournements compris)
   latAt(c, l, s) {
     let lat = LANE; for (const p of c.passes) if (p.l === l) { const w = Math.min(smooth((s - (p.s0 - IN)) / (IN - 1.6)), 1 - smooth((s - (p.s1 + c.wb + 1.6)) / OUT)); lat += (p.lat - LANE) * w; }
+    if (c.sb) lat -= LANE * c.sb * Math.min(1, Math.max(0, (l.len - 1 - s) / 9)) * Math.min(1, s / 8 + .001);
     return lat;
   }
   // point du trajet à la distance d devant l'essieu avant
@@ -70,9 +71,20 @@ export class Traffic {
     for (const c of cs) { if (c.seg.kind === 'lane') c.seg.cars.push(c); }
     for (const l of M.lanes) if (l.cars.length > 1) l.cars.sort((a, b) => a.s - b.s);
     this.dynZones();
-    for (const c of cs) this.think(c, dt);
+    this.sirens(dt); for (const c of cs) this.think(c, dt);
     for (const c of cs) this.move(c, dt);
     for (const n of M.nodes) if (n.starve && (!cs.includes(n.starve) || n.starve.res || n.starve.next?.n !== n || n.starve.seg.kind !== 'lane')) n.starve = null;
+  }
+  // ambulance : qui l'entend ? même rue, ou carrefour qu'elle va aborder
+  sirens(dt) {
+    const S = this.siren; for (const c of this.cars) c.yieldS = 0; for (const n of M.nodes) n.sir = null; if (!S || !S.siren) return;
+    const l = S.seg.kind === 'lane' ? S.seg : S.seg.to, s = S.seg.kind === 'lane' ? S.s : S.s - S.seg.len;
+    if (l.len - s < 75) l.to.sir = S; S.next.n.sir = S;
+    const near = (q, d) => { for (const c of q.cars) if (c !== S) { const e = q === l ? c.s - s : q === l.opp ? (l.len - c.s) - s : 0; if (e > -4 && e < d) c.yieldS = q === l ? 2 : 1; } };
+    near(l, 75); near(l.opp, 60); const nl = S.next.to; if (S.stillT > 3) S.rel = 7; S.rel = Math.max(0, (S.rel || 0) - dt); if (S.seg.kind === 'conn') for (const c of nl.cars) if (c.s < 50) c.yieldS = 2;
+    // roule au milieu si ceux de devant se sont rangés
+    let mid = 0; if (S.seg === l && !S.passes.length && !l.e.zones.some(z => { const q = M.laneToEdge(l, s), a = l.fwd ? z.e0 - q : q - z.e1, b = l.fwd ? z.e1 - q : q - z.e0; return b > -8 && a < 30; })) { const ah = l.cars.filter(c => c !== S && c.s > s && c.s - s < 45); if (ah.length && ah.some(c => c.off > .55) && !l.opp.cars.some(c => { const e = l.len - c.s - s; return e > -4 && e < 45 && c.off < .55; })) mid = 1; }
+    S.sb += Math.max(-dt * .7, Math.min(dt * .7, mid - S.sb)) * Math.min(1, Math.max(.4, S.v / 3));
   }
   // un véhicule arrêté au milieu de la voie (toi, ou un accidenté) devient un obstacle à contourner
   dynZones() {
@@ -109,8 +121,9 @@ export class Traffic {
   crossBusy(cr, c, exit) { if (!cr) return false; if (cr.users.size) return true; return false; }
   canReserve(c, conn, dist) {
     const n = conn.n; if (!n.ctl) { for (const o of n.reserved) if (o.res !== conn && o.res && conn.conflicts.has(o.res)) return 'croise'; }
-    if (n.starve && n.starve !== c && n.starve.next && conn.conflicts.has(n.starve.next)) return 'cède';
-    if (n.light) { const L = M.lightState(n, c.seg.axis, this.t); if (L.c === 'r') return 'feu rouge'; if (L.c === 'a' && c.v * c.v / (2 * 3.2) < dist) return 'feu orange'; }
+    if (n.starve && !c.siren && c.yieldS !== 2 && n.starve !== c && n.starve.next && conn.conflicts.has(n.starve.next)) return 'cède';
+    if (n.sir && n.sir !== c && c.yieldS !== 2) return 'laisse l’ambulance';
+    if (n.light && !c.siren && c.yieldS !== 2) { const L = M.lightState(n, c.seg.axis, this.t); if (L.c === 'r') return 'feu rouge'; if (L.c === 'a' && c.v * c.v / (2 * 3.2) < dist) return 'feu orange'; }
     for (const o of n.reserved) { const r = o.res || o.pastRes; if (o !== c && r && r !== conn && conn.conflicts.has(r)) return 'croise'; }
     // place pour dégager le carrefour
     let need = c.sp.length + 3.2; for (const o of n.reserved) if (o !== c && o.res && o.res.to === conn.to) need += o.sp.length + 2.6;
@@ -124,7 +137,7 @@ export class Traffic {
       if (out.cross.users.size && dist < 6) return 'piéton';
     }
     // priorités
-    if (c.waitT < 5 + c.mood * 3 || n.light && conn.turn === -1 && c.waitT < 14) for (const l of n.conns) {
+    if (!c.siren && c.yieldS !== 2) if (c.waitT < 5 + c.mood * 3 || n.light && conn.turn === -1 && c.waitT < 14) for (const l of n.conns) {
       if (l.from === c.seg || !conn.conflicts.has(l)) continue;
       const o = this.leadOf(l.from); if (!o || o.res || o.next !== l) continue; const d = l.from.stop - o.s - o.oh; if (d > 34) continue;
       const eta = d / Math.max(o.v, 2.5); if (eta > 3.6 || o.waitT > 1.2 && o.waitT < c.waitT) continue;
@@ -143,7 +156,7 @@ export class Traffic {
     c.stillT = c.v < .15 ? c.stillT + dt : 0; if (c.horn > 0) c.horn -= dt; c.yield = null;
     if (c.push) { c.a = 0; return; }
     if (c.dazed > 0) { c.dazed -= dt; c.hazard = true; c.a = -6; c.why = 'accroché !'; if (c.dazed <= 0) c.hazard = false; return; }
-    const l = c.seg.kind === 'lane' ? c.seg : null; let v0 = (l || c.seg.to).limit * c.calm, why = '';
+    const l = c.seg.kind === 'lane' ? c.seg : null; let v0 = (l || c.seg.to).limit * c.calm * (c.siren ? 1.25 : 1), why = '';
     let acc = 99; const v = c.v, wet = this.grip || 1;
     const idm = (gap, vl, w) => { const s = 2.0 + Math.max(0, v * c.headway + v * (v - vl) / (2 * Math.sqrt(A_MAX * B_COMF))), a = A_MAX * (1 - (v / Math.max(v0, .1)) ** 4 - (s / Math.max(gap, .08)) ** 2); if (a < acc) { acc = a; why = w; } const lim = Math.max(0, gap - .25); if (v * v > 2 * B_MAX * wet * lim + vl * vl) { acc = Math.min(acc, -B_MAX * wet); c.panic = true; } };
     const stopAt = (gap, w) => { const need = v * v / (2 * Math.max(.2, gap)); const s = .6 + v * .9 + v * v / (2 * Math.sqrt(A_MAX * B_COMF)); let a = A_MAX * (1 - (v / v0) ** 4 - (s / Math.max(gap + .5, .15)) ** 2); if (gap < .4) a = Math.min(a, -4); if (need > 4) a = Math.min(a, -Math.min(B_MAX, need * 1.15)); if (a < acc) { acc = a; why = w; } };
@@ -184,16 +197,18 @@ export class Traffic {
     if (near.length) for (let i = 0; i <= N && !hit; i++) {
       const dd = i * .8; this.ahead(c, dd, tmp2);
       for (const o of near) {
-        if (o.kind === 'ped') { const T = Math.min(2.2, dd / Math.max(v, 2)); let k = T * .5; for (; k <= T + .01; k += Math.max(.01, T * .5)) { const x = o.x + o.vx * k - tmp2.x, z = o.z + o.vz * k - tmp2.z; if (x * x + z * z < (hw + .5) ** 2) { hit = o; break; } if (T < .02) break; } const x = o.x - tmp2.x, z = o.z - tmp2.z; if (x * x + z * z < (hw + .45) ** 2) hit = o; if (hit) { gap = dd - c.oh - .7; break; } }
+        if (o.kind === 'ped') { if (!o.road && o.vx * o.vx + o.vz * o.vz < 4) { const x = o.x - tmp2.x, z = o.z - tmp2.z; if (x * x + z * z < (hw + .2) ** 2) { hit = o; gap = dd - c.oh - .5; break; } continue; } const T = Math.min(2.2, dd / Math.max(v, 2)); let k = T * .5; for (; k <= T + .01; k += Math.max(.01, T * .5)) { const x = o.x + o.vx * k - tmp2.x, z = o.z + o.vz * k - tmp2.z; if (x * x + z * z < (hw + .5) ** 2) { hit = o; break; } if (T < .02) break; } const x = o.x - tmp2.x, z = o.z - tmp2.z; if (x * x + z * z < (hw + (o.road ? .45 : .2)) ** 2) hit = o; if (hit) { gap = dd - c.oh - .7; break; } }
         else if (M.inBox(tmp2.x, tmp2.z, o, hw)) { hit = o; gap = dd - c.oh; break; }
         else if (o === this.player && o.speed > 1) { const T = Math.min(1.8, dd / Math.max(v, 3)); if (M.inBox(tmp2.x, tmp2.z, { x: o.x + o.vx * T, z: o.z + o.vz * T, ux: o.ux, uz: o.uz, hx: o.hx, hz: o.hz }, hw + .1)) { const hv = o.vx * tmp2.ux + o.vz * tmp2.uz; if (hv < v * .8) { hit = o; gap = dd - c.oh; break; } } }
       }
     }
     if (hit) { const vl = Math.max(0, hit.vx !== undefined ? hit.vx * tmp2.ux + hit.vz * tmp2.uz : hit.v * (hit.ux * tmp2.ux + hit.uz * tmp2.uz)); idm(gap, hit.kind === 'ped' ? 0 : vl, hit.kind === 'ped' ? 'piéton devant' : hit === this.player ? 'te voit' : 'suit'); }
+    // une sirène : je serre à droite et je ralentis jusqu'à l'arrêt
+    let side = 0; if (c.yieldS && !this.siren.rel && l && !c.passes.length && !c.res && c.s > 17 && l.stop - c.s > 13 && !l.e.zones.some(z => z.l === l && c.s > z.s0 - 24 && c.s < z.s1 + 12)) { side = .78; const vt = c.yieldS === 1 ? 4.5 : c.off > .7 ? 0 : 3.2, a2 = v > vt ? Math.max(-2.6, (vt - v) * 1.3) : .3; if (a2 < acc) { acc = a2; why = 'se range pour l’ambulance'; } }
     // écart d'urgence : si tu fonces sur lui, il serre à droite
     const p = this.player; let want = 0;
-    if (p && l && p.speed > 3 && !c.passes.length) { const rx = p.x - c.x, rz = p.z - c.z, fd = rx * c.ux + rz * c.uz, clos = v - (p.vx * c.ux + p.vz * c.uz); if (fd > 2 && fd < 38 && clos > 2 && p.vx * c.ux + p.vz * c.uz < -1) { const T = fd / clos, la = -(rx + p.vx * T) * c.uz + (rz + p.vz * T) * c.ux; if (Math.abs(la) < 2.6 && T < 3) { want = .78; c.why = 't’évite'; if (T < 2.2 && c.horn <= -1.5) c.horn = .7; } } }
-    c.off += Math.max(-dt * 2.2, Math.min(dt * 2.2, want - c.off)) * Math.min(1, v / 3);
+    if (p && l && p.speed > 3 && !c.passes.length && !l.e.zones.some(z => z.l === l && c.s > z.s0 - 22 && c.s < z.s1 + 10)) { const rx = p.x - c.x, rz = p.z - c.z, fd = rx * c.ux + rz * c.uz, clos = v - (p.vx * c.ux + p.vz * c.uz); if (fd > 2 && fd < 38 && clos > 2 && p.vx * c.ux + p.vz * c.uz < -1) { const T = fd / clos, la = -(rx + p.vx * T) * c.uz + (rz + p.vz * T) * c.ux; if (Math.abs(la) < 2.6 && T < 3) { want = .78; c.why = 't’évite'; if (T < 2.2 && c.horn <= -1.5) c.horn = .7; } } }
+    if (side) want = side; c.off += Math.max(-dt * (side ? .9 : 2.2), Math.min(dt * (side ? .9 : 2.2), want - c.off)) * Math.min(1, v / 3);
     // klaxon quand on le bloque
     if (hit === p && p && v < .3 && c.stillT > 5 && c.horn < -4 - c.mood * 6) c.horn = .35 + c.mood * .5; if (c.horn <= 0) c.horn -= dt;
     // démarrage humain : petit temps de réaction
@@ -203,7 +218,7 @@ export class Traffic {
   }
   dyn(c, r) { // tout ce qui bouge et qui est devant
     list.length = 0; const R2 = r * r; const f = o => { if (o === c) return; const dx = o.x - c.x, dz = o.z - c.z, d2 = dx * dx + dz * dz; if (d2 > R2) return; if (dx * c.ux + dz * c.uz < -2.5) return; list.push(o); };
-    for (const o of this.cars) f(o); if (this.player) f(this.player); if (this.peds) for (const p of this.peds) if (p.road || p.vx * p.vx + p.vz * p.vz > 4) f(p); return list;
+    for (const o of this.cars) f(o); if (this.player) f(this.player); if (this.peds) for (const p of this.peds) f(p); return list;
   }
   move(c, dt) {
     if (c.push) { // projeté par un choc avec toi
@@ -226,8 +241,14 @@ export class Traffic {
     c.vx = c.ux * c.v; c.vz = c.uz * c.v; c.speed = c.v;
     // bloqué trop longtemps, loin des yeux : il repart ailleurs
     c.stuckT = c.v < .3 ? c.stuckT + dt : 0;
-    if (c.stuckT > 55 && (!this.player || Math.hypot(this.player.x - c.x, this.player.z - c.z) > 130)) { this.stuck = (this.stuck || 0) + 1; (this.stuckWhy ||= []).push(c.why); this.spawn(c.id, c.k, this.player); }
+    if (c.stuckT > 55 && !c.self && !c.amb && (!this.player || Math.hypot(this.player.x - c.x, this.player.z - c.z) > 130)) { this.stuck = (this.stuck || 0) + 1; (this.stuckWhy ||= []).push(c.why); this.spawn(c.id, c.k, this.player); }
   }
+  // démarre / arrête une intervention du SAMU
+  callAmbulance(k, avoid) { if (this.siren) return; for (let g = 0; g < 60; g++) if (this.spawn(this.cars.length, k, avoid)) { const c = this.cars[this.cars.length - 1]; c.siren = true; c.amb = true; c.col = 0; this.siren = c; return c; } }
+  endAmbulance() { const c = this.siren; if (c) { c.siren = false; c.sb = 0; this.siren = null; } }
+  removeLast(c) { const i = this.cars.indexOf(c); if (i < 0) return; this.leave(c); if (c.next?.n?.starve === c) c.next.n.starve = null; this.cars.splice(i, 1); this.cars.forEach((q, j) => q.id = j); if (this.siren === c) this.siren = null; }
+  // le pilote automatique reprend ta voiture là où elle est
+  adopt(p, k, l, s) { let c; for (let g = 0; g < 200 && !c; g++) if (this.spawn(this.cars.length, k)) c = this.cars[this.cars.length - 1]; if (!c) return null; c.self = true; c.calm = 1; c.mood = .4; c.seg = l; c.s = s; c.v = Math.max(0, p.vf); c.next = null; this.choose(c); c.dx = c.ux = p.ux; c.dz = c.uz = p.uz; c.x = p.x; c.z = p.z; const h = c.wb / 2; c.fx = p.x + p.ux * h; c.fz = p.z + p.uz * h; c.rx = p.x - p.ux * h; c.rz = p.z - p.uz * h; this.rejoin(c); if (Math.hypot(c.sx, c.sz) > 3.2) { c.sx = c.sz = undefined; c.settle = false; this.place(c, true); } return c; }
   // choc reçu (vitesse en m/s, rotation)
   hit(c, vx, vz, w) { c.hitV = c.v; c.push = { vx, vz, w }; c.dazed = 4 + c.mood * 4; c.v = 0; c.horn = .5; this.contacts++; }
   rejoin(c) { // après un choc : retrouve le point du trajet le plus proche

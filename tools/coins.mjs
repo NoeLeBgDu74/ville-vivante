@@ -1,0 +1,3 @@
+import * as M from '../js/map.js'; let bad=[],vm=[];
+for(const c of M.conns){if(c.turn!==1)continue;vm.push(c.vmax);const wb=3.4,o={};M.lanePt(c.from,c.from.len-wb,1.75,o);let rx=o.x,rz=o.z,n=0;for(let s=0;s<c.len+6;s+=.1){if(s<c.len)M.connPt(c,s,o);else M.lanePt(c.to,s-c.len,1.75,o);const dx=o.x-rx,dz=o.z-rz,d=Math.hypot(dx,dz),ux=dx/d,uz=dz/d;rx=o.x-ux*wb;rz=o.z-uz*wb;for(const f of [0,wb*.5,-.9])if(!M.onRoad(rx+ux*f-uz*.98,rz+uz*f+ux*.98)){n++;break;}}if(n)bad.push(c.id+':'+n);}
+console.log('virages qui mordent (Sprinter)',bad.length,'/',vm.length,bad.join(' '),'vitesse min',Math.min(...vm).toFixed(1));

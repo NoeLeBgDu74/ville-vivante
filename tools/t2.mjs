@@ -4,13 +4,14 @@ const specs=[[3.83,1.67,3],[4.03,1.69,2],[3.43,1.63,2],[4.5,1.77,2],[4.28,1.75,2
 const t=new Traffic(specs,N,seed),pd=new Peds(P,t,5,seed+1); let hits={},ex={},seen=new Set(),dist=0,pdist=0,t0=Date.now(),near3=0,close=0,onroad=0,cross=0,maxStill=0; const near=[];
 const note=(k,id,s)=>{if(seen.has(id))return;seen.add(id);hits[k]=(hits[k]||0)+1;(ex[k]||=[]).length<4&&ex[k].push(s);};
 const d=c=>`${c.seg.kind}${c.seg.id} s${c.s.toFixed(1)}/${c.seg.len.toFixed(0)} v${c.v.toFixed(1)} "${c.why}" t${c.seg.turn??''} p${c.passes.length}`;
-let pl=null; const R=M.rng(seed*7);
-if(mode!=='none'){ // joueur : 'park' = se gare au milieu des voies ; 'mad' = conducteur fou qui suit les voies n'importe comment
+let pl=null,sirD=0,sirT=0; const R=M.rng(seed*7);
+if(mode!=='none'&&mode!=='amb'){ // joueur : 'park' = se gare au milieu des voies ; 'mad' = conducteur fou qui suit les voies n'importe comment
   pl={kind:'player',hx:.95,hz:2.35,r:2.6,x:0,z:0,ux:1,uz:0,vx:0,vz:0,speed:0,still:0}; t.setPlayer(pl); }
 let L=null,s=0,timer=0,hard=0;
 for(let i=0;i<T*30;i++){ const tt=i/30;
   if(mode==='park'&&(timer-=1/30)<0){ timer=25; let ok=false; for(let k=0;k<200&&!ok;k++){L=M.lanes[Math.floor(R()*M.lanes.length)]; s=L.len*(.4+R()*.15); if(L.e.zones.length)continue; const o=M.lanePt(L,s,1.2+R()*.8,{}); if(t.cars.some(c=>Math.hypot(c.x-o.x,c.z-o.z)<30))continue; Object.assign(pl,{x:o.x,z:o.z,ux:o.ux,uz:o.uz,still:0});ok=true;} }
   if(mode==='park')pl.still+=1/30;
+  if(process.argv[7]==='amb'||mode==='amb'){ if(i%1500==300)t.callAmbulance(5); if(i%1500==1450){const c=t.siren;t.endAmbulance();if(c)t.removeLast(c);} if(t.siren){sirD+=t.siren.v/30;sirT+=1/30;} }
   t.step(1/30); pd.step(1/30);
   for(const c of t.cars){dist+=c.v/30; maxStill=Math.max(maxStill,c.stillT);}
   for(const p of pd.list){pdist+=(p.speed||0)/30; if(p.road)cross++; else if(M.onRoad(p.x,p.z)&&!p.fear)onroad++;}
@@ -18,9 +19,9 @@ for(let i=0;i<T*30;i++){ const tt=i/30;
   for(let a=0;a<t.cars.length;a++){const A=t.cars[a];
     for(let b=a+1;b<t.cars.length;b++){const B=t.cars[b];const h=M.boxHit(A,B);if(h&&h.d>.02)note('voiture-voiture',a+'-'+b,tt.toFixed(1)+' '+h.d.toFixed(2)+' '+d(A)+' | '+d(B)); if(Math.abs(A.x-B.x)<7&&M.boxHit({...A,hx:A.hx+.4,hz:A.hz+1.6},B))close++;}
     for(const o of M.near(A.x,A.z,4,near)){const h=M.boxHit(A,o);if(h&&h.d>.02)note('voiture-'+o.kind,a+'o'+o.id,h.d.toFixed(2)+' '+d(A)+' lat'+o.lat);}
-    for(const p of pd.list){if(M.inBox(p.x,p.z,A,.2))note('voiture-piéton',a+'p'+p.id,tt.toFixed(1)+' '+d(A)+` ped road${p.road} ${p.state} `); if(A.v>4&&M.inBox(p.x,p.z,A,.6))near3++;}
+    for(const p of pd.list){if(M.inBox(p.x,p.z,A,.2))note('voiture-piéton',a+'p'+p.id,tt.toFixed(1)+' '+d(A)+` ped road${p.road} ${p.state} link ${p.link.kind} chaussee ${M.onRoad(p.x,p.z)} v${Math.hypot(p.vx,p.vz).toFixed(1)} avant ${((p.x-A.x)*A.ux+(p.z-A.z)*A.uz).toFixed(1)} cote ${(-(p.x-A.x)*A.uz+(p.z-A.z)*A.ux).toFixed(1)} hx${A.hx} roue arr chaussee ${M.onRoad(A.x-A.ux*A.hz-A.uz*A.hx,A.z-A.uz*A.hz+A.ux*A.hx)} gap ${A.gap}`); if(A.v>4&&M.inBox(p.x,p.z,A,.6))near3++;}
     if(pl){const h=M.boxHit(A,pl);if(h&&h.d>.02)note('voiture-JOUEUR',a+'J'+Math.floor(tt/25),h.d.toFixed(2)+' '+d(A));}
   }
   for(const p of pd.list)for(const o of M.near(p.x,p.z,1,near)) if(o.round?Math.hypot(o.x-p.x,o.z-p.z)<o.round+.1:M.inBox(p.x,p.z,o,.1))note('piéton-'+o.kind,p.id+'q'+o.id,'');
 }
-console.log({N,P,T,seed,mode,hits,closePairs:close,kmh:+(dist/N/T*3.6).toFixed(1),pedms:+(pdist/P/T).toFixed(2),crossing:+(cross/T/30).toFixed(1),pedOnRoad:+(onroad/T/30).toFixed(2),stuck:t.stuck||0,why:t.stuckWhy,maxStill:+maxStill.toFixed(0),ms:+((Date.now()-t0)/T/30).toFixed(3)}); if(Object.keys(ex).length)console.log(ex);
+if(sirT)console.log('ambulance km/h',(sirD/sirT*3.6).toFixed(1)); console.log({N,P,T,seed,mode,hits,closePairs:close,kmh:+(dist/N/T*3.6).toFixed(1),pedms:+(pdist/P/T).toFixed(2),crossing:+(cross/T/30).toFixed(1),pedOnRoad:+(onroad/T/30).toFixed(2),stuck:t.stuck||0,why:t.stuckWhy,maxStill:+maxStill.toFixed(0),ms:+((Date.now()-t0)/T/30).toFixed(3)}); if(Object.keys(ex).length)console.log(ex);

@@ -44,7 +44,7 @@ for (const n of nodes) {
   n.arms.forEach((a, k) => {
     const b = n.arms[(k + 1) % n.deg]; let th = b.ang - a.ang; if (th <= 0) th += Math.PI * 2;
     a.next = b; b.prev = a; a.th = th;
-    if (th < 2.75) { const t = (HALF + HALF * Math.cos(th)) / Math.sin(th); a.T = Math.max(a.T, t + 6); b.T = Math.max(b.T, t + 6); }
+    if (th < 2.75) { const t = (HALF + HALF * Math.cos(th)) / Math.sin(th); a.T = Math.max(a.T, t + 7.2); b.T = Math.max(b.T, t + 7.2); }
   });
   n.rad = Math.max(...n.arms.map(a => a.T));
 }
@@ -77,7 +77,7 @@ for (const n of nodes) {
   for (const a of ins) for (const b of outs) {
     if (a.e === b.e) continue; const o = {};
     lanePt(a, a.len, LANE, o); const p0 = [o.x, o.z]; lanePt(b, 0, LANE, o); const p3 = [o.x, o.z];
-    const d = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]), cos = a.ux * b.ux + a.uz * b.uz, k = d * (cos > .9 ? .33 : .39);
+    const d = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]), cos = a.ux * b.ux + a.uz * b.uz, k = d * (cos > .9 ? .33 : a.ux * b.uz - a.uz * b.ux > 0 ? .52 : .39);
     const p1 = [p0[0] + a.ux * k, p0[1] + a.uz * k], p2 = [p3[0] - b.ux * k, p3[1] - b.uz * k];
     const raw = []; for (let i = 0; i <= 80; i++) raw.push(bez(p0, p1, p2, p3, i / 80));
     const cum = [0]; for (let i = 1; i < raw.length; i++) cum.push(cum[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
@@ -222,7 +222,7 @@ function paint(cx, cz, rad, f) { const i0 = Math.max(0, Math.floor((cx - rad + G
 for (const e of edges) paint((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2, e.L / 2 + 12, (x, z) => { const l = edgeLocal(e, x, z), la = Math.abs(l.lat); if (l.s < 0 || l.s > e.L) return Math.hypot(l.s < 0 ? l.s : l.s - e.L, l.lat) < e.wo ? 2 : 0; if (la < HALF || (e.park && la < HALF + PARK && l.s > e.Ta + 9.5 && l.s < e.L - e.Tb - 9.5)) return 1; return la < e.wo ? 2 : 0; });
 for (const n of nodes) for (const a of n.arms) { // arrondis de carrefour
   const b = a.next, p = a.at(a.T, HALF), q = b.at(b.T, -HALF), den = a.ux * b.uz - a.uz * b.ux; let c;
-  if (Math.abs(den) < .25) c = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; else { const t = ((q[0] - p[0]) * b.uz - (q[1] - p[1]) * b.ux) / den; c = [p[0] + a.ux * t, p[1] + a.uz * t]; }
+  if (Math.abs(den) < .25) c = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; else { const t = ((q[0] - p[0]) * b.uz - (q[1] - p[1]) * b.ux) / den; c = [p[0] + a.ux * t, p[1] + a.uz * t]; const w = Math.max(0, Math.min(.42, (1.95 - a.th) * .75)); c = [c[0] + ((p[0] + q[0]) / 2 - c[0]) * w, c[1] + ((p[1] + q[1]) / 2 - c[1]) * w]; }
   a.kerb = []; for (let i = 0; i <= 8; i++) { const t = i / 8, u = 1 - t; a.kerb.push([u * u * p[0] + 2 * u * t * c[0] + t * t * q[0], u * u * p[1] + 2 * u * t * c[1] + t * t * q[1]]); }
   const T = [[n.x, n.z], ...a.kerb], inTri = (x, z, A, B, C) => { const d = (p, q) => (q[0] - p[0]) * (z - p[1]) - (q[1] - p[1]) * (x - p[0]), u = d(A, B), v = d(B, C), w = d(C, A); return (u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0); };
   paint(n.x, n.z, 14, (x, z) => { for (let i = 1; i < T.length - 1; i++) if (inTri(x, z, T[0], T[i], T[i + 1])) return 1; return 0; });
