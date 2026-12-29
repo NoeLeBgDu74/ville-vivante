@@ -171,9 +171,9 @@ export class Traffic {
   crossBusy(cr, c, exit) { if (!cr) return false; if (cr.users.size) return true; return false; }
   canReserve(c, conn, dist) {
     const n = conn.n; if (!n.ctl) { for (const o of n.reserved) if (o.res !== conn && o.res && conn.conflicts.has(o.res)) return 'croise'; }
-    if (n.starve && !c.siren && c.yieldS !== 2 && n.starve !== c && n.starve.next && conn.conflicts.has(n.starve.next)) return 'cède';
+    if (n.starve && !n.light && !c.siren && c.yieldS !== 2 && n.starve !== c && n.starve.next && conn.conflicts.has(n.starve.next)) return 'cède';
     if (n.sir && n.sir !== c && c.yieldS !== 2) return 'laisse l’ambulance';
-    if (n.light && !c.siren && c.yieldS !== 2) { const L = M.lightState(n, c.seg.axis, this.t); if (L.c === 'r') return 'feu rouge'; if (L.c === 'a' && c.v * c.v / (2 * 3.2) < dist) return 'feu orange'; }
+    if (n.light && !c.siren && c.yieldS !== 2) { const L = M.lightState(n, c.seg.axis, this.t); const fin = conn.turn === -1 && c.waitT > 7 && dist < 1.5 && (L.c === 'a' || L.c === 'r' && L.left > M.REDT - 1.6); if (L.c === 'r' && !fin) return 'feu rouge'; if (L.c === 'a' && !fin && c.v * c.v / (2 * 3.2) < dist) return 'feu orange'; }
     for (const o of n.reserved) { const r = o.res || o.pastRes; if (o !== c && r && r !== conn && conn.conflicts.has(r)) return 'croise'; }
     // place pour dégager le carrefour
     let need = c.sp.length + 3.2, lim = 1e9; const q0 = conn.to.cars; for (let i = q0.length - 1; i >= 0; i--) { const o = q0[i]; lim = Math.min(o.s + o.oh + o.v * o.v / 5, lim - 2) - o.sp.length; } // où la file va s'arrêter

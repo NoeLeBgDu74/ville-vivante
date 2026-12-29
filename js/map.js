@@ -103,6 +103,7 @@ for (const n of nodes) if (n.deg === 4 && (n.i + n.j) % 2 === 1 || n.deg === 4 &
   n.light = { t0: R() * 40 }; n.arms.forEach(a => a.axis = Math.abs(a.ux) > Math.abs(a.uz) ? 0 : 1);
 }
 export const CYC = { green: 15, amber: 3, red: 2 }; const HALFC = CYC.green + CYC.amber + CYC.red;
+export const REDT = HALFC * 2 - CYC.green - CYC.amber; // durée du rouge
 export function lightState(n, axis, t) { // {c:'g|a|r', left: secondes restantes dans cet état}
   let p = (t + n.light.t0) % (HALFC * 2); if (axis === 1) p = (p + HALFC) % (HALFC * 2);
   if (p < CYC.green) return { c: 'g', left: CYC.green - p }; if (p < CYC.green + CYC.amber) return { c: 'a', left: CYC.green + CYC.amber - p }; return { c: 'r', left: HALFC * 2 - p };
