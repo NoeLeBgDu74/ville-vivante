@@ -14,13 +14,13 @@ Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque
 - Touche **V** en jeu : affiche le trajet prévu et la raison de chaque geste.
 
 ## Commandes
-ZQSD / flèches conduire · Espace frein à main · C caméra · souris regarder · B regarder derrière · V vision des PNJ · M plan et GPS · O pilote automatique (suit le GPS s'il y a une destination) · T mode taxi · G changer de voiture (12 modèles) · N heure · P pluie · F suivre un habitant · A / E clignotants · H klaxon · K couleur · R remettre sur la route · Échap pause. Manette et tactile pris en charge.
+ZQSD / flèches conduire · Espace frein à main · C caméra · souris regarder · B regarder derrière · V vision des PNJ · M plan et GPS · O pilote automatique (suit le GPS s'il y a une destination) · T mode taxi · G changer de voiture (12 modèles) · N heure · P pluie · X poser un obstacle (ou le ramasser) · F suivre un habitant · A / E clignotants · H klaxon · K couleur · R remettre sur la route · Échap pause. Manette et tactile pris en charge.
 
 ## Règles
 Permis à 12 points : radars (points bleus du plan), feux rouges, trottoirs, gros chocs et piétons coûtent des points ; 1 km sans faute en rend un.
 
 ## Tests sans affichage
-`node tools/t2.mjs <voitures> <piétons> <secondes> <graine> [park|amb]` compte tous les chocs ; `node tools/t3.mjs phys` contrôle la conduite.
+`node tools/t2.mjs <voitures> <piétons> <secondes> <graine> [park|amb|obs]` compte tous les chocs ; `node tools/t3.mjs phys` contrôle la conduite.
 
 ## Crédits des modèles 3D (Sketchfab, allégés et recolorés)
 | Modèle | Auteur | Licence |
