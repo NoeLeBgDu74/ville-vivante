@@ -18,7 +18,7 @@ export async function loadFleet(scene, onStep) {
   const addGlow = (x, y, z, yaw, s, c) => { if (gn >= 700) return; e.set(0, yaw, 0); glow.setMatrixAt(gn, l4.compose(p.set(x, y, z), q.setFromEuler(e), new THREE.Vector3(s, s, s))); glow.setColorAt(gn++, col.setHex(c)); };
   // voitures garées : modèle et couleur choisis une fois pour toutes ; les fourgons en livraison / en panne aussi
   const van = MODELS.findIndex(m => /sprinter/.test(m.id)); let tw = 0; const cum = MODELS.map(m => tw += /sprinter|combi/i.test(m.name) ? m.w * .3 : m.w);
-  const stat = M.parked.map(o => { const r = o.m * tw; let k = cum.findIndex(c => c >= r); return { x: o.x, z: o.z, ux: o.ux, uz: o.uz, k, col: o.col, o, parked: true, y: 0, X: o.x, Z: o.z, UX: o.ux, UZ: o.uz }; });
+  const stat = M.parked.map(o => { const r = o.m * tw; let k = cum.findIndex(c => c >= r); return { x: o.x, z: o.z, ux: o.ux, uz: o.uz, k: o.k = k, col: o.col, o, parked: true, y: 0, X: o.x, Z: o.z, UX: o.ux, UZ: o.uz }; });
   for (const h of M.hazards) if (h.kind === 'livraison' || h.kind === 'panne') stat.push({ x: h.x, z: h.z, ux: h.ux, uz: h.uz, k: h.kind === 'panne' ? 1 : van, col: .1, o: h, hazard: true, y: 0, X: h.x, Z: h.z, UX: h.ux, UZ: h.uz });
   // chaque voiture garée prend le vrai gabarit de son modèle
   for (const s of stat) { const f = F[s.k]; s.o.hx = Math.min(.95, f.hi.width / 2); s.o.hz = f.hi.length / 2; }
@@ -29,7 +29,7 @@ export async function loadFleet(scene, onStep) {
     if (hi && !c.parked && drv.count < 60) { const t = SEAT[f.s.id] || [.36, f.hi.height * .775, -.05]; w4.makeTranslation(t[0], t[1], t[2]).premultiply(m4); drv.setMatrixAt(drv.count, w4); drv.setColorAt(drv.count++, col.set(DC[Math.floor(c.col * 53 % 1 * DC.length)])); }
     if (hi) f.W.forEach((ps, wi) => { const w = f.hi.wheels[wi]; e.set(c.rot || 0, wi < 2 ? -(c.steer || 0) : 0, 0); w4.compose(p.set(w.x, w.r, w.z), q.setFromEuler(e), one).premultiply(m4); for (const im of ps) { im.setMatrixAt(im.count++, w4); } });
   };
-  return { specs, F, stat, SEAT, addGlow, update(cars, cam, t, dt, { near = 42, far = 260, night = 0 } = {}) {
+  return { specs, F, stat, SEAT, bind(tr) { tr.onLeave = (o, c) => { const i = stat.findIndex(s => s.o === o); if (i >= 0) stat.splice(i, 1); }; tr.onPark = (o, c) => stat.push({ x: o.x, z: o.z, ux: o.ux, uz: o.uz, k: o.k, col: o.col, o, parked: true, y: 0, X: o.x, Z: o.z, UX: o.ux, UZ: o.uz, rot: c.rot }); }, addGlow, update(cars, cam, t, dt, { near = 42, far = 260, night = 0 } = {}) {
     for (const f of F) { for (const a of f.H) a.im.count = 0; for (const a of f.L) a.im.count = 0; for (const w of f.W) for (const im of w) im.count = 0; } gn = 0; drv.count = 0; bar.visible = false;
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const cx = cam.position.x, cz = cam.position.z, blink = t % .8 < .42, vis = [];
     const test = (c, k) => { const dx = c.x - cx, dz = c.z - cz, d2 = dx * dx + dz * dz; if (d2 > far * far) return; if (d2 > 30 * 30) { sph.center.set(c.x, 1, c.z); sph.radius = 5; if (!fr.intersectsSphere(sph)) return; } vis.push([d2, c, k]); };

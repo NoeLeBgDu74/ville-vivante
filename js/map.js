@@ -191,9 +191,10 @@ for (const e of edges) for (const sd of [1, -1]) {
 // terrasses de café contre les façades
 for (const b of buildings) if (b.shop && /Café|Pizz|Crêp/.test(b.shop[0])) for (const k of [-1, 1]) { const x = b.x + b.nx * (b.hx + .55) + b.ux * k * b.hz * .55, z = b.z + b.nz * (b.hx + .55) + b.uz * k * b.hz * .55, o = box(x, z, .45, .75, b.ux, b.uz, { kind: 'terrasse', nx: b.nx, nz: b.nz }); addObs(o); props.push(o); }
 // ---------- places de stationnement ----------
-export const parked = [];
+export const parked = [], slots = [];
 for (const e of edges) if (e.park) for (const sd of [1, -1]) for (let s = e.Ta + 13; s < e.L - e.Tb - 12; s += 5.9) {
-  if (R() < .42) continue; const p = edgePt(e, s, sd * (HALF + PARK / 2 + .12)), o = box(p.x, p.z, .9, 2.15, e.ux * sd, e.uz * sd, { kind: 'garée', m: R(), col: R() }); addObs(o); parked.push(o);
+  const p = edgePt(e, s, sd * (HALF + PARK / 2 + .12)); slots.push({ l: sd > 0 ? e.lf : e.lb, s: edgeToLane(sd > 0 ? e.lf : e.lb, s), x: p.x, z: p.z });
+  if (R() < .42) continue; const o = box(p.x, p.z, .9, 2.15, e.ux * sd, e.uz * sd, { kind: 'garée', m: R(), col: R() }); addObs(o); parked.push(o);
 }
 // ---------- obstacles SUR la chaussée ----------
 export const hazards = [];
