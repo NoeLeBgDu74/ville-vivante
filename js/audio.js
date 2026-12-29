@@ -18,7 +18,7 @@ export class Sound {
     const own = p.eng, tm = performance.now() / 1000, dt = Math.min(.1, tm - (this.tm || tm)); this.tm = tm; if (this.eng) S(this.eng.frequency, 18000); // own : moteur calculé ; sinon vrais enregistrements de la M4
     if (this.lo) { S(this.lo.s.playbackRate, .55 + r * 1.5); S(this.hi.s.playbackRate, .45 + r * .72); const m = own || p.off ? 0 : 1; S(this.lo.g, v * (1 - x) * 1.3 * m); S(this.hi.g, v * x * m); }
     if (own && !p.off) { this.me.set(own); this.me.play(own.idle + Math.max(0, p.rpm - 850) / 6350 * (own.max - own.idle), p.thr, (.2 + p.thr * .22) * (inside ? .8 : 1), 0, inside ? .7 : 1.6); } else this.me.mute();
-    S(this.skid.g, p.slip * .16); S(this.wind.g, Math.min(.35, p.speed * p.speed * .00032)); S(this.rain.g, rain * .06); S(this.city.g, .05);
+    S(this.skid.g, Math.max(p.slip * .16, p.npcSlip || 0)); S(this.wind.g, Math.min(.35, p.speed * p.speed * .00032)); S(this.rain.g, rain * .06); S(this.city.g, .05);
     const want = near.slice(0, this.npc.length); for (const n of this.npc) if (n.c && !want.includes(n.c)) { n.mute(); n.c = null; n.rest = t + .25; } // une voix suit sa voiture ; elle s'éteint avant d'en changer
     for (const c of want) if (!this.npc.some(n => n.c === c)) { const n = this.npc.find(n => !n.c && !(n.rest > t)); if (n) { n.c = c; n.set(p.engineOf(c)); } }
     for (const n of this.npc) { const c = n.c; if (!c) continue; if (c.empty) { n.mute(); continue; } const dx = c.x - cam.x, dz = c.z - cam.z, d = Math.hypot(dx, dz) || 1, m = npcRpm(c, n.sp, dt), vr = (dx * c.ux + dz * c.uz) / d * c.v; n.play(m.rpm, m.load, .34 / (1 + d * .13 + d * d * .006), Math.max(-.85, Math.min(.85, (dx * cam.rx + dz * cam.rz) / (d + 3))), 1.5 / (1 + d * .04), 343 / (343 + vr)); } }

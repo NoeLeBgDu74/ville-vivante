@@ -18,11 +18,18 @@ Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque
 - Ambulance avec sirène : le trafic se range et lui laisse le carrefour.
 - Touche **V** en jeu : affiche le trajet prévu et la raison de chaque geste.
 
+## La ville vit
+- Les habitants ont un prénom, une maison, un travail et une journée. À pied, on peut leur parler.
+- Un conducteur percuté descend, râle, réclame un constat ou te poursuit ; si c'est lui qui a tort, il s'excuse.
+- Certains conduisent vite et perdent parfois l'arrière : ils rattrapent, ou ils finissent dans le décor. La police, l'ambulance et la dépanneuse arrivent alors par la route.
+- Portières qui s'ouvrent (en élytre sur la SVJ), vitres, moteurs qui vrombissent au feu rouge, un son par modèle.
+- Un relais Groq choisit certaines réactions et paroles ; sans lui, le jeu décide seul.
+
 ## Vue intérieure
 Dans la M4, le compteur, le GPS et le rétroviseur fonctionnent vraiment.
 
 ## Commandes
-ZQSD / flèches conduire · Espace frein à main · C caméra · souris regarder · B regarder derrière · V vision des PNJ · M plan et GPS · O pilote automatique (suit le GPS s'il y a une destination) · T mode taxi · G changer de voiture (12 modèles) · N heure · P pluie · X poser un obstacle (ou le ramasser) · F suivre un habitant · A / E clignotants · H klaxon · K couleur · R remettre sur la route · Échap pause. Manette et tactile pris en charge.
+ZQSD / flèches conduire · Espace frein à main · C caméra · souris regarder · B regarder derrière · V vision des PNJ · M plan et GPS · O pilote automatique (suit le GPS s'il y a une destination) · T mode taxi · G changer de véhicule (voitures, sportives et motos) · J sortir ou monter · U vitre · L parler · Maj cabrer à moto · X obstacle · N heure · P pluie · X poser un obstacle (ou le ramasser) · F suivre un habitant · A / E clignotants · H klaxon · K couleur · R remettre sur la route · Échap pause. Manette et tactile pris en charge.
 
 ## Règles
 Permis à 12 points : radars (points bleus du plan), feux rouges, trottoirs, gros chocs et piétons coûtent des points ; 1 km sans faute en rend un.
