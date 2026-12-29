@@ -1,0 +1,35 @@
+# VILLE VIVANTE
+
+Jeu web 3D (three.js) : balade-toi en voiture dans une petite ville où **chaque conducteur et chaque piéton connaît la carte** et évite les obstacles, les autres et toi.
+
+**Jouer : https://noelebgdu74.github.io/ville-vivante/** — en local : `node serve.js` puis http://localhost:8310
+
+## Comment les PNJ réfléchissent
+- `js/map.js` est la carte partagée : rues, voies, carrefours, passages piétons, trottoirs, bâtiments, mobilier, voitures garées, chantiers.
+- `js/traffic.js` : distance de freinage, réservation des carrefours, priorité à droite, feux, alternat devant un obstacle, déport par la gauche quand la voie d'en face est libre, écart si tu arrives en face.
+- `js/peds.js` : trottoirs, contournement du mobilier et des autres, traversée seulement quand c'est sûr, esquive de ta voiture.
+- Touche **V** en jeu : affiche le trajet prévu et la raison de chaque geste.
+
+## Commandes
+ZQSD / flèches conduire · Espace frein à main · C caméra · souris regarder · B regarder derrière · V vision des PNJ · M plan et GPS · T mode taxi · N heure · P pluie · H klaxon · K couleur · R remettre sur la route · Échap pause. Manette et tactile pris en charge.
+
+## Tests sans affichage
+`node tools/t2.mjs <voitures> <piétons> <secondes> <graine> [park]` compte tous les chocs ; `node tools/t3.mjs phys` contrôle la conduite.
+
+## Crédits des modèles 3D (Sketchfab, allégés et recolorés)
+| Modèle | Auteur | Licence |
+|---|---|---|
+| Peugeot 206 | Car2022 | CC BY 4.0 |
+| Lowpoly Peugeot 306 Maxi | anxietybot | CC BY 4.0 |
+| Renault Twingo | GraveDiggerMonsterTruck | CC BY 4.0 |
+| Renault Megane Sedan | Mona x Supercars | CC BY 4.0 |
+| Renault scenic 411 | 1-3D.com | CC BY-SA 4.0 |
+| 1999 Citroën Xsara Picasso | tonielpro520 | CC BY 4.0 |
+| fiat uno Turbo ie 1995 | subishi | CC BY 4.0 |
+| Toyota Corolla (KE80) | remtromol | CC BY 4.0 |
+| Volkswagen Transporter T1 | Render at Night | CC BY 4.0 |
+| Kia Soul 2023 | slowpoly | CC BY 4.0 |
+| Mercedes-Benz Sprinter | Savelliy 07 | CC BY 4.0 |
+| BMW m4 CSL 2023 | Black Snow | CC BY 4.0 |
+
+Liens d'origine dans les métadonnées `asset.extras` de chaque GLB. Son moteur : FiExhaust, « BMW M4 CSL engine and exhaust sound », Wikimedia Commons, CC BY 3.0 (découpé en boucles). Ciels et textures : Poly Haven (CC0). Personnages : Quaternius (CC0). Projet de fan sans lien avec les marques.

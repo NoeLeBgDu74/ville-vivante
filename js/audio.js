@@ -1,0 +1,18 @@
+// Sons : vrais enregistrements de M4 pour toi, moteurs du trafic, pneus, ville, pluie, klaxons
+export class Sound {
+  async start() {
+    const A = this.a = new (window.AudioContext || window.webkitAudioContext)(); this.out = A.createGain(); this.out.gain.value = .8; const cp = A.createDynamicsCompressor(); this.out.connect(cp).connect(A.destination);
+    const nb = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const noise = (type, f, q) => { const s = A.createBufferSource(); s.buffer = nb; s.loop = true; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = A.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(this.out); s.start(); return { g: g.gain, f: fl.frequency }; };
+    this.skid = noise('bandpass', 1150, 5); this.wind = noise('lowpass', 420, .4); this.rain = noise('highpass', 2600, .3); this.city = noise('lowpass', 190, .5);
+    this.npc = [0, 1, 2, 3].map(i => { const o = A.createOscillator(); o.type = 'sawtooth'; const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; const g = A.createGain(); g.gain.value = 0; const p = A.createStereoPanner(); o.connect(f).connect(g).connect(p).connect(this.out); o.start(); return { o, g: g.gain, p: p.pan }; });
+    const load = async n => { const b = await A.decodeAudioData(await (await fetch('assets/sounds/bmw_m4csl_' + n + '.ogg')).arrayBuffer()), s = A.createBufferSource(); s.buffer = b; s.loop = true; const g = A.createGain(); g.gain.value = 0; s.connect(g).connect(this.out); s.start(); return { s, g: g.gain }; };
+    try { [this.lo, this.hi] = await Promise.all([load('low'), load('high')]); } catch (e) { console.warn('son moteur', e); }
+  }
+  horn(vol, k = 0, pan = 0, dur = .4) { if (!this.a || vol < .01) return; const A = this.a, t = A.currentTime, g = A.createGain(), p = A.createStereoPanner(); p.pan.value = pan; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.setValueAtTime(vol, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .05); for (const f of [392 * (1 + k * .22), 494 * (1 + k * .22)]) { const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const l = A.createBiquadFilter(); l.frequency.value = 2100; o.connect(l).connect(g); o.start(t); o.stop(t + dur + .08); } g.connect(p).connect(this.out); }
+  thud(v) { if (!this.a) return; const A = this.a, t = A.currentTime, o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(38, t + .22); g.gain.setValueAtTime(Math.min(.9, v * .11), t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g).connect(this.out); o.start(t); o.stop(t + .32); this.skid.g.setValueAtTime(Math.min(.3, v * .04), t); }
+  update(p, near, cam, rain, inside) { if (!this.a) return; const t = this.a.currentTime, S = (q, v, k = .05) => q.setTargetAtTime(v, t, k), r = p.rpm / 7200, x = Math.min(1, Math.max(0, (r - .3) / .45)), v = (.13 + p.thr * .26) * (inside ? .75 : 1);
+    if (this.lo) { S(this.lo.s.playbackRate, .55 + r * 1.5); S(this.hi.s.playbackRate, .45 + r * .72); S(this.lo.g, v * (1 - x) * 1.3); S(this.hi.g, v * x); }
+    S(this.skid.g, p.slip * .16); S(this.wind.g, Math.min(.35, p.speed * p.speed * .00032)); S(this.rain.g, rain * .06); S(this.city.g, .05);
+    this.npc.forEach((n, i) => { const c = near[i]; if (!c) return S(n.g, 0); const dx = c.x - cam.x, dz = c.z - cam.z, d = Math.hypot(dx, dz); S(n.o.frequency, 38 + c.v * 5.2 % 60); S(n.g, .11 / (1 + d * .16)); S(n.p, Math.max(-.8, Math.min(.8, (dx * cam.rx + dz * cam.rz) / (d + 3)))); }); }
+}

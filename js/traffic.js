@@ -1,0 +1,237 @@
+// TRAFIC : chaque conducteur lit la carte (voies, priorités, obstacles) + voit ce qui bouge, et anticipe.
+import * as M from './map.js';
+const { LANE, HALF } = M;
+const A_MAX = 2.1, B_COMF = 2.4, B_MAX = 8.5;
+const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+const IN = 12, OUT = 12;         // longueurs de déport / rabattement
+const tmp = {}, tmp2 = {}, list = [];
+
+export class Traffic {
+  constructor(specs, count, seed = 5) {
+    this.R = M.rng(seed); this.specs = specs; this.cars = []; this.t = 0; this.player = null; this.peds = null; this.contacts = 0;
+    for (const e of M.edges) e.zones = [];
+    for (const h of M.hazards) {   // les obstacles connus de la carte deviennent des « zones à contourner »
+      const lat = Math.min(LANE, h.lat - h.hx - 1.42);
+      this.zone(h.lane, h.s - h.hz, h.s + h.hz, lat, h);
+    }
+    const tot = specs.reduce((s, m) => s + m.w, 0);
+    for (let i = 0, g = 0; i < count && g < count * 60; g++) {
+      let r = this.R() * tot, k = 0; while ((r -= specs[k].w) > 0) k++;
+      if (this.spawn(i, k)) i++;
+    }
+  }
+  // zone d'alternat autour d'un obstacle dans la voie `l`
+  zone(l, s0, s1, lat, src) {
+    const z = { l, s0, s1, lat, src, users: new Set(), dir: null, wait: 0, enc: lat < .98, t: this.t };
+    const a = M.laneToEdge(l, s0 - IN - 1), b = M.laneToEdge(l, s1 + OUT + 5); z.e0 = Math.min(a, b); z.e1 = Math.max(a, b); l.e.zones.push(z); return z;
+  }
+  spawn(i, k, avoid) {
+    const l = M.lanes[Math.floor(this.R() * M.lanes.length)], sp = this.specs[k], s = 8 + this.R() * (l.len - 24);
+    if (l.e.zones.some(z => { const q = M.laneToEdge(l, s); return q > z.e0 - 6 && q < z.e1 + 6; })) return false;
+    M.lanePt(l, s, LANE, tmp);
+    for (const c of this.cars) if ((c.x - tmp.x) ** 2 + (c.z - tmp.z) ** 2 < 13 * 13) return false;
+    if (avoid && (avoid.x - tmp.x) ** 2 + (avoid.z - tmp.z) ** 2 < 110 * 110) return false;
+    const c = this.cars[i] || { id: i }; this.cars[i] = c; this.leave(c);
+    const hx = sp.width / 2, wb = sp.wb, oh = (sp.length - wb) / 2;
+    Object.assign(c, { k, sp, hx, hz: sp.length / 2, wb, oh, col: c.col ?? this.R(), seg: l, s, v: 0, a: 0, off: 0, next: null, next2: null, res: null, passes: [], zone: null, waitT: 0, stuckT: 0, stillT: 0, blinker: 0, hazard: false, steer: 0, roll: 0, horn: 0, mood: this.R(), calm: .88 + this.R() * .17, headway: .95 + this.R() * .5, push: null, dazed: 0, why: '', kind: 'npc', dx: l.ux, dz: l.uz, react: 0 });
+    c.r = Math.hypot(c.hx, c.hz); this.choose(c); this.place(c, true); return true;
+  }
+  leave(c) { if (c.res) { c.res.n.reserved.delete(c); c.res = null; } if (c.zone) { c.zone.users.delete(c); c.zone = null; } if (c.pastRes) { c.pastRes.n.reserved.delete(c); c.pastRes = null; } }
+  choose(c) { // itinéraire : deux liaisons d'avance, moins de demi-tours et de rues encombrées
+    const pick = l => { let b = null, m = -1; for (const q of l.conns) { const w = this.R() * (q.turn === 0 ? 1.5 : 1) / (1 + (q.to.cars.length || 0) * .16); if (w > m) { m = w; b = q; } } return b; };
+    if (!c.next) c.next = pick(c.seg.kind === 'lane' ? c.seg : c.seg.to); c.next2 = pick(c.next.to);
+  }
+  // position latérale voulue sur la voie (contournements compris)
+  latAt(c, l, s) {
+    let lat = LANE; for (const p of c.passes) if (p.l === l) { const w = Math.min(smooth((s - (p.s0 - IN)) / (IN - 1.6)), 1 - smooth((s - (p.s1 + c.wb + 1.6)) / OUT)); lat += (p.lat - LANE) * w; }
+    return lat;
+  }
+  // point du trajet à la distance d devant l'essieu avant
+  ahead(c, d, o) {
+    let g = c.seg, s = c.s + d, nx = c.next, k = 0;
+    while (s > g.len && k < 4) { s -= g.len; g = g.kind === 'lane' ? nx : (nx = k > 0 || c.seg.kind === 'lane' ? c.next2 : c.next, g.to); k++; if (!g) break; }
+    if (!g) { g = c.seg; s = g.len; }
+    if (g.kind === 'lane') M.lanePt(g, s, this.latAt(c, g, s), o); else M.connPt(g, s, o);
+    const off = c.off * Math.max(0, 1 - d / 14); if (off) { o.x -= o.uz * off; o.z += o.ux * off; } o.g = g; o.s = s; return o;
+  }
+  place(c, init) {
+    this.ahead(c, 0, tmp); c.fx = tmp.x; c.fz = tmp.z;
+    if (init) { c.dx = tmp.ux; c.dz = tmp.uz; c.rx = c.fx - c.dx * c.wb; c.rz = c.fz - c.dz * c.wb; }
+    const dx = c.fx - c.rx, dz = c.fz - c.rz, d = Math.hypot(dx, dz) || 1, ox = c.dx, oz = c.dz; c.dx = dx / d; c.dz = dz / d;
+    c.rx = c.fx - c.dx * c.wb; c.rz = c.fz - c.dz * c.wb; c.x = (c.fx + c.rx) / 2; c.z = (c.fz + c.rz) / 2; c.ux = c.dx; c.uz = c.dz;
+    this.ahead(c, 1.2, tmp); const st = Math.atan2(tmp.uz * c.dx - tmp.ux * c.dz, tmp.ux * c.dx + tmp.uz * c.dz); c.steer += (Math.max(-.6, Math.min(.6, st)) - c.steer) * .25;
+    c.yawRate = ox * c.dz - oz * c.dx;
+  }
+  setPlayer(p) { this.player = p; }
+
+  step(dt) {
+    this.t += dt; const cs = this.cars;
+    for (const l of M.lanes) l.cars.length = 0;
+    for (const c of cs) { if (c.seg.kind === 'lane') c.seg.cars.push(c); }
+    for (const l of M.lanes) if (l.cars.length > 1) l.cars.sort((a, b) => a.s - b.s);
+    this.dynZones();
+    for (const c of cs) this.think(c, dt);
+    for (const c of cs) this.move(c, dt);
+    for (const n of M.nodes) if (n.starve && (!cs.includes(n.starve) || n.starve.res || n.starve.next?.n !== n || n.starve.seg.kind !== 'lane')) n.starve = null;
+  }
+  // un véhicule arrêté au milieu de la voie (toi, ou un accidenté) devient un obstacle à contourner
+  dynZones() {
+    const B = []; const p = this.player;
+    if (p && p.still > 2.2) B.push(p); for (const c of this.cars) if (c.dazed > 0 && c.stillT > 1) B.push(c);
+    for (const e of M.edges) if (e.zones.length) e.zones = e.zones.filter(z => !z.dyn || z.users.size || B.includes(z.src) && Math.hypot(z.src.x - z.px, z.src.z - z.pz) < .5);
+    for (const b of B) for (const e of M.edges) {
+      const q = M.edgeLocal(e, b.x, b.z); if (q.s < e.Ta || q.s > e.L - e.Tb || Math.abs(q.lat) > HALF + 1.2) continue;
+      const c = Math.abs(b.ux * e.ux + b.uz * e.uz), sn = Math.sqrt(1 - c * c), el = b.hz * c + b.hx * sn, ew = b.hx * c + b.hz * sn;
+      for (const l of [e.lf, e.lb]) {
+        const s = M.edgeToLane(l, q.s), lat = l.fwd ? q.lat : -q.lat; if (lat + ew < .35) continue;             // ne gêne pas cette voie
+        if (e.zones.some(z => z.l === l && z.src === b)) continue;
+        const left = lat - ew - 1.42, right = lat + ew + 1.42; let go = left; if (right <= 2.55) go = right; if (go < -2.35) continue;
+        const s0 = s - el, s1 = s + el; if (s0 - IN - 3 < 2 || s1 + OUT + 6 > l.stop) continue;                    // pas la place avant le carrefour
+        if (l.cars.some(o => o !== b && o.s > s1 && o.s < s1 + 16 && o.v < 1)) continue;                       // c'est une file d'attente
+        const z = this.zone(l, s0, s1, Math.min(go, LANE + .8), b); z.dyn = true; z.px = b.x; z.pz = b.z;
+      }
+    }
+  }
+  canEnterZone(c, z) {
+    if (z.users.size && z.dir !== c.seg) return false;
+    const l = c.seg, opp = l.opp, a = M.edgeToLane(opp, z.e0), b = M.edgeToLane(opp, z.e1), o0 = Math.min(a, b), o1 = Math.max(a, b);
+    if (z.l !== l) return !z.users.size || z.dir === l;
+    const T = (z.s1 + OUT + c.wb - c.s) / Math.max(4.5, c.v * .7 + 2), polite = z.wait > 9;
+    const dang = (s, v, hz) => { const d = o0 - (s + hz); return s - hz * 2 < o1 && (d < 0 || (polite ? d < v * v / 5 + 5 : d < v * T + 5)); };
+    for (const q of opp.cars) if (dang(q.s, q.v, q.oh)) return false;
+    for (const e of l.to.reserved) if (e.res && e.res.to === opp && !polite && o0 < 30) return false;
+    // autres zones qui chevauchent (obstacles des deux côtés)
+    for (const w of l.e.zones) if (w !== z && w.e0 < z.e1 && w.e1 > z.e0 && w.users.size && w.dir !== l) return false;
+    const p = this.player; if (p) { const q = M.edgeLocal(l.e, p.x, p.z); if (Math.abs(q.lat) < HALF + 1) { const vv = (p.vx * l.ux + p.vz * l.uz), s = M.edgeToLane(opp, q.s); if (vv < -1 && s < o1 && o0 - s < -vv * T + 8) return false; } }
+    return true;
+  }
+  // un piéton est-il engagé (ou sur le point de l'être) ?
+  crossBusy(cr, c, exit) { if (!cr) return false; if (cr.users.size) return true; return false; }
+  canReserve(c, conn, dist) {
+    const n = conn.n; if (!n.ctl) { for (const o of n.reserved) if (o.res !== conn && o.res && conn.conflicts.has(o.res)) return 'croise'; }
+    if (n.starve && n.starve !== c && n.starve.next && conn.conflicts.has(n.starve.next)) return 'cède';
+    if (n.light) { const L = M.lightState(n, c.seg.axis, this.t); if (L.c === 'r') return 'feu rouge'; if (L.c === 'a' && c.v * c.v / (2 * 3.2) < dist) return 'feu orange'; }
+    for (const o of n.reserved) { const r = o.res || o.pastRes; if (o !== c && r && r !== conn && conn.conflicts.has(r)) return 'croise'; }
+    // place pour dégager le carrefour
+    let need = c.sp.length + 3.2; for (const o of n.reserved) if (o !== c && o.res && o.res.to === conn.to) need += o.sp.length + 2.6;
+    const tail = conn.to.cars[0]; if (tail && tail.s - tail.wb - tail.oh < need && tail.v < 4) return 'sortie bouchée';
+    for (const z of conn.to.e.zones) if (z.users.size && z.dir !== conn.to) { const s0 = Math.min(M.edgeToLane(conn.to, z.e0), M.edgeToLane(conn.to, z.e1)); if (s0 < need + 2) return 'alternat'; }
+    const p = this.player;
+    if (p) { const q = M.edgeLocal(conn.to.e, p.x, p.z), s = M.edgeToLane(conn.to, q.s), lat = conn.to.fwd ? q.lat : -q.lat; if (s > -2 && s - p.hz < need && lat > -.6 && lat < HALF + .5 && p.speed < 3) return 'sortie bouchée'; }
+    if (n.ctl) {
+      const out = conn.to.fwd ? conn.to.e.a.arms.find(a => a.e === conn.to.e) : conn.to.e.b.arms.find(a => a.e === conn.to.e), inn = n.arms.find(a => a.e === c.seg.e);
+      if (inn.cross.users.size || (dist > 1.5 && !n.light && inn.cross.waiting.size && c.v * c.v / 5 < dist)) { c.yield = inn.cross; return 'piéton'; }
+      if (out.cross.users.size && dist < 6) return 'piéton';
+    }
+    // priorités
+    if (c.waitT < 5 + c.mood * 3 || n.light && conn.turn === -1 && c.waitT < 14) for (const l of n.conns) {
+      if (l.from === c.seg || !conn.conflicts.has(l)) continue;
+      const o = this.leadOf(l.from); if (!o || o.res || o.next !== l) continue; const d = l.from.stop - o.s - o.oh; if (d > 34) continue;
+      const eta = d / Math.max(o.v, 2.5); if (eta > 3.6 || o.waitT > 1.2 && o.waitT < c.waitT) continue;
+      if (n.light) { if (M.lightState(n, l.from.axis, this.t).c === 'g' && conn.turn === -1 && l.turn !== -1) return 'priorité'; continue; }
+      const cross = c.seg.ux * l.from.uz - c.seg.uz * l.from.ux; // il vient de ma droite s'il roule vers ma gauche
+      if (cross < -.35 || (cross > -.35 && cross < .35 && conn.turn === -1 && l.turn !== -1)) return 'priorité';
+    }
+    if (p && p.speed > .6) { // le joueur traverse-t-il ma trajectoire dans les 3 prochaines secondes ?
+      const near2 = (p.x - n.x) ** 2 + (p.z - n.z) ** 2; if (near2 < 45 * 45) for (let k = 0; k <= 6; k++) { const px = p.x + p.vx * k * .5, pz = p.z + p.vz * k * .5; if ((px - c.x) * c.ux + (pz - c.z) * c.uz < 1) continue; for (let i = 0; i < conn.pts.length; i += 2) if (M.inBox(conn.pts[i][0], conn.pts[i][1], { x: px, z: pz, ux: p.ux, uz: p.uz, hx: p.hx, hz: p.hz }, 1.25)) return 'te laisse passer'; }
+    }
+    return null;
+  }
+  leadOf(l) { for (let i = l.cars.length - 1; i >= 0; i--) if (!l.cars[i].res) return l.cars[i]; return null; }
+
+  think(c, dt) {
+    c.stillT = c.v < .15 ? c.stillT + dt : 0; if (c.horn > 0) c.horn -= dt; c.yield = null;
+    if (c.push) { c.a = 0; return; }
+    if (c.dazed > 0) { c.dazed -= dt; c.hazard = true; c.a = -6; c.why = 'accroché !'; if (c.dazed <= 0) c.hazard = false; return; }
+    const l = c.seg.kind === 'lane' ? c.seg : null; let v0 = (l || c.seg.to).limit * c.calm, why = '';
+    let acc = 99; const v = c.v, wet = this.grip || 1;
+    const idm = (gap, vl, w) => { const s = 2.0 + Math.max(0, v * c.headway + v * (v - vl) / (2 * Math.sqrt(A_MAX * B_COMF))), a = A_MAX * (1 - (v / Math.max(v0, .1)) ** 4 - (s / Math.max(gap, .08)) ** 2); if (a < acc) { acc = a; why = w; } const lim = Math.max(0, gap - .25); if (v * v > 2 * B_MAX * wet * lim + vl * vl) { acc = Math.min(acc, -B_MAX * wet); c.panic = true; } };
+    const stopAt = (gap, w) => { const need = v * v / (2 * Math.max(.2, gap)); const s = .6 + v * .9 + v * v / (2 * Math.sqrt(A_MAX * B_COMF)); let a = A_MAX * (1 - (v / v0) ** 4 - (s / Math.max(gap + .5, .15)) ** 2); if (gap < .4) a = Math.min(a, -4); if (need > 4) a = Math.min(a, -Math.min(B_MAX, need * 1.15)); if (a < acc) { acc = a; why = w; } };
+    c.panic = false; const free = A_MAX * (1 - (v / v0) ** 4); acc = free; let blocked = '';
+    // virages à venir
+    let d = c.seg.len - c.s; const slow = (conn, dist) => { const vm = conn.vmax * (.92 + .16 * c.mood) * Math.sqrt(wet), lim = Math.sqrt(vm * vm + 2 * 1.7 * Math.max(0, dist)); if (v > lim) acc = Math.min(acc, Math.max(-4, (lim - v) * 3)); else acc = Math.min(acc, (lim - v) * 1.6 + .15); };
+    if (c.seg.kind === 'conn') slow(c.seg, 0); if (l) slow(c.next, d);
+    // carrefour : réserver sa trajectoire ou s'arrêter à la ligne
+    if (l && !c.res) {
+      const ds = l.stop - c.s - c.oh; const stopD = v * v / (2 * B_COMF);
+      if (ds < stopD + 9) {
+        const first = !l.cars.some(o => o !== c && !o.res && o.s > c.s); let r = first ? this.canReserve(c, c.next, Math.max(0, ds)) : 'file';
+        if (r && ds < -1.6 && first && !c.next.n.reserved.size) r = this.t % 1 < .5 ? null : r;
+        if (!r) { c.res = c.next; c.res.n.reserved.add(c); if (c.res.n.starve === c) c.res.n.starve = null; c.waitT = 0; }
+        else { stopAt(ds, r); blocked = r; if (v < .5 && first) { c.waitT += dt; if (c.waitT > 11 && r !== 'feu rouge' && r !== 'file' && !c.next.n.starve) c.next.n.starve = c; } }
+      }
+    }
+    // zones de contournement
+    if (l) for (const z of l.e.zones) {
+      const mine = z.l === l; if (z.src === c) continue;
+      const q = M.edgeToLane(l, l.fwd ? z.e0 : z.e1), qe = M.edgeToLane(l, l.fwd ? z.e1 : z.e0); // entrée / sortie dans mon sens
+      if (c.s - c.wb - c.oh > (mine ? z.s1 + c.wb + 3 : qe) || c.s > qe + 6) { if (z.users.delete(c)) { if (!z.users.size) { z.dir = null; z.wait = 0; } } continue; }
+      const dist = q - c.s - c.oh; if (dist > v * v / (2 * B_COMF) + 14 || z.users.has(c)) continue;
+      if (mine && !c.passes.some(p => p.z === z)) {
+        if (c.s > z.s0 - 5 && !c.dodge) { continue; }                                                  // déjà au contact : on attend derrière
+      }
+      if (!z.enc) { if (mine && !c.passes.some(p => p.z === z)) c.passes.push({ l, s0: z.s0, s1: z.s1, lat: z.lat, z }); continue; }
+      const front = !l.cars.some(o => o !== c && o.s > c.s && o.s < q + 3 && !z.users.has(o));
+      if (front && this.canEnterZone(c, z)) {
+        if (mine) { z.users.add(c); z.dir = l; if (!c.passes.some(p => p.z === z)) c.passes.push({ l, s0: z.s0, s1: z.s1, lat: z.lat, z }); why = 'contourne'; }
+        else if (dist < 3 || v > 1) { z.users.add(c); z.dir = l; }
+      } else { stopAt(Math.max(dist, z.users.size || mine ? dist : 99), mine ? 'attend pour doubler' : 'laisse passer'); if (mine && v < .6) { z.wait += dt; } blocked = 'alternat'; }
+    }
+    c.passes = c.passes.filter(p => p.l === c.seg && c.s < p.s1 + c.wb + 2 + OUT);
+    // --- vision : balaye le couloir que la voiture va réellement occuper ---
+    const look = 7 + v * v / (2 * 2.2) + v * 1.1, near = this.dyn(c, look + 8), hw = c.hx + .28, N = Math.ceil(look / .8);
+    let gap = 99, hit = null;
+    if (near.length) for (let i = 0; i <= N && !hit; i++) {
+      const dd = i * .8; this.ahead(c, dd, tmp2);
+      for (const o of near) {
+        if (o.kind === 'ped') { const T = Math.min(2.2, dd / Math.max(v, 2)); let k = T * .5; for (; k <= T + .01; k += Math.max(.01, T * .5)) { const x = o.x + o.vx * k - tmp2.x, z = o.z + o.vz * k - tmp2.z; if (x * x + z * z < (hw + .5) ** 2) { hit = o; break; } if (T < .02) break; } const x = o.x - tmp2.x, z = o.z - tmp2.z; if (x * x + z * z < (hw + .45) ** 2) hit = o; if (hit) { gap = dd - c.oh - .7; break; } }
+        else if (M.inBox(tmp2.x, tmp2.z, o, hw)) { hit = o; gap = dd - c.oh; break; }
+        else if (o === this.player && o.speed > 1) { const T = Math.min(1.8, dd / Math.max(v, 3)); if (M.inBox(tmp2.x, tmp2.z, { x: o.x + o.vx * T, z: o.z + o.vz * T, ux: o.ux, uz: o.uz, hx: o.hx, hz: o.hz }, hw + .1)) { const hv = o.vx * tmp2.ux + o.vz * tmp2.uz; if (hv < v * .8) { hit = o; gap = dd - c.oh; break; } } }
+      }
+    }
+    if (hit) { const vl = Math.max(0, hit.vx !== undefined ? hit.vx * tmp2.ux + hit.vz * tmp2.uz : hit.v * (hit.ux * tmp2.ux + hit.uz * tmp2.uz)); idm(gap, hit.kind === 'ped' ? 0 : vl, hit.kind === 'ped' ? 'piéton devant' : hit === this.player ? 'te voit' : 'suit'); }
+    // écart d'urgence : si tu fonces sur lui, il serre à droite
+    const p = this.player; let want = 0;
+    if (p && l && p.speed > 3 && !c.passes.length) { const rx = p.x - c.x, rz = p.z - c.z, fd = rx * c.ux + rz * c.uz, clos = v - (p.vx * c.ux + p.vz * c.uz); if (fd > 2 && fd < 38 && clos > 2 && p.vx * c.ux + p.vz * c.uz < -1) { const T = fd / clos, la = -(rx + p.vx * T) * c.uz + (rz + p.vz * T) * c.ux; if (Math.abs(la) < 2.6 && T < 3) { want = .78; c.why = 't’évite'; if (T < 2.2 && c.horn <= -1.5) c.horn = .7; } } }
+    c.off += Math.max(-dt * 2.2, Math.min(dt * 2.2, want - c.off)) * Math.min(1, v / 3);
+    // klaxon quand on le bloque
+    if (hit === p && p && v < .3 && c.stillT > 5 && c.horn < -4 - c.mood * 6) c.horn = .35 + c.mood * .5; if (c.horn <= 0) c.horn -= dt;
+    // démarrage humain : petit temps de réaction
+    if (v < .1 && acc > .3) { c.react += dt; if (c.react < .25 + c.mood * .5) acc = 0; } else if (acc <= 0) c.react = 0;
+    c.a += (acc - c.a) * (acc < c.a - 1 || acc < -3 ? .9 : .35); if (c.panic) c.a = Math.min(c.a, acc); c.why = why || blocked || (free > .4 ? 'accélère' : 'roule'); c.gap = hit ? gap : 99; c.hit = hit;
+    const nx = c.res || (d < 32 ? c.next : null); c.blinker = c.passes.some(q => q.z.enc && c.s < q.s0) ? -1 : c.passes.some(q => q.z.enc && c.s > q.s1) ? 1 : nx ? nx.turn : 0;
+  }
+  dyn(c, r) { // tout ce qui bouge et qui est devant
+    list.length = 0; const R2 = r * r; const f = o => { if (o === c) return; const dx = o.x - c.x, dz = o.z - c.z, d2 = dx * dx + dz * dz; if (d2 > R2) return; if (dx * c.ux + dz * c.uz < -2.5) return; list.push(o); };
+    for (const o of this.cars) f(o); if (this.player) f(this.player); if (this.peds) for (const p of this.peds) if (p.road || p.vx * p.vx + p.vz * p.vz > 4) f(p); return list;
+  }
+  move(c, dt) {
+    if (c.push) { // projeté par un choc avec toi
+      const q = c.push; c.x += q.vx * dt; c.z += q.vz * dt; const a = Math.atan2(c.uz, c.ux) + q.w * dt; c.ux = Math.cos(a); c.uz = Math.sin(a); const k = Math.exp(-2.6 * dt); q.vx *= k; q.vz *= k; q.w *= Math.exp(-3.2 * dt);
+      for (const o of [...this.cars, ...M.near(c.x, c.z, 4)]) { if (o === c || o.kind === 'garée' && o.gone) continue; const h = M.boxHit(c, o); if (h) { c.x += h.nx * h.d; c.z += h.nz * h.d; const vn = q.vx * h.nx + q.vz * h.nz; if (vn < 0) { q.vx -= 1.3 * vn * h.nx; q.vz -= 1.3 * vn * h.nz; } } }
+      c.dx = c.ux; c.dz = c.uz; c.fx = c.x + c.ux * c.wb / 2; c.fz = c.z + c.uz * c.wb / 2; c.rx = c.x - c.ux * c.wb / 2; c.rz = c.z - c.uz * c.wb / 2;
+      if (Math.hypot(q.vx, q.vz) < .25) { c.push = null; c.v = 0; this.rejoin(c); } return;
+    }
+    c.v = Math.max(0, c.v + c.a * dt); if (c.v < .04 && c.a <= 0) c.v = 0; if (c.gap < .15 && c.hit) c.v = 0; let ds = c.v * dt; c.s += ds;
+    if (c.settle) { // se remet dans l'axe après un choc
+      this.ahead(c, 0, tmp); const ex = c.fx - tmp.x, ez = c.fz - tmp.z, k = Math.max(0, 1 - ds * .16); c.sx = (c.sx ?? ex) * k; c.sz = (c.sz ?? ez) * k;
+    }
+    while (c.s >= c.seg.len) {
+      c.s -= c.seg.len; c.passes = c.passes.filter(p => p.l !== c.seg);
+      if (c.seg.kind === 'lane') { for (const z of c.seg.e.zones) if (z.users.delete(c) && !z.users.size) { z.dir = null; z.wait = 0; } if (!c.res) { c.res = c.next; c.res.n.reserved.add(c); } c.seg = c.next; c.next = c.next2; c.next2 = null; this.choose(c); }
+      else { c.pastRes = c.res; c.res = null; c.seg = c.seg.to; }
+    }
+    if (c.pastRes && c.s > c.wb + c.oh + .8) { c.pastRes.n.reserved.delete(c); if (c.res && c.res.n === c.pastRes.n) c.res.n.reserved.add(c); c.pastRes = null; }
+    this.place(c); if (c.sx !== undefined) { c.fx += c.sx; c.fz += c.sz; const dx = c.fx - c.rx, dz = c.fz - c.rz, d = Math.hypot(dx, dz) || 1; c.ux = c.dx = dx / d; c.uz = c.dz = dz / d; c.rx = c.fx - c.dx * c.wb; c.rz = c.fz - c.dz * c.wb; c.x = (c.fx + c.rx) / 2; c.z = (c.fz + c.rz) / 2; if (Math.hypot(c.sx, c.sz) < .02) { c.sx = c.sz = undefined; c.settle = false; } }
+    c.vx = c.ux * c.v; c.vz = c.uz * c.v; c.speed = c.v;
+    // bloqué trop longtemps, loin des yeux : il repart ailleurs
+    c.stuckT = c.v < .3 ? c.stuckT + dt : 0;
+    if (c.stuckT > 55 && (!this.player || Math.hypot(this.player.x - c.x, this.player.z - c.z) > 130)) { this.stuck = (this.stuck || 0) + 1; (this.stuckWhy ||= []).push(c.why); this.spawn(c.id, c.k, this.player); }
+  }
+  // choc reçu (vitesse en m/s, rotation)
+  hit(c, vx, vz, w) { c.hitV = c.v; c.push = { vx, vz, w }; c.dazed = 4 + c.mood * 4; c.v = 0; c.horn = .5; this.contacts++; }
+  rejoin(c) { // après un choc : retrouve le point du trajet le plus proche
+    let b = Infinity, bs = c.s; for (let s = Math.max(0, c.s - 9); s <= Math.min(c.seg.len - .1, c.s + 9); s += .25) { const g = c.seg; if (g.kind === 'lane') M.lanePt(g, s, this.latAt(c, g, s), tmp); else M.connPt(g, s, tmp); const d = (tmp.x - c.fx) ** 2 + (tmp.z - c.fz) ** 2; if (d < b) { b = d; bs = s; } }
+    c.s = bs; c.off = 0; this.ahead(c, 0, tmp); c.sx = c.fx - tmp.x; c.sz = c.fz - tmp.z; c.settle = true;
+  }
+}
